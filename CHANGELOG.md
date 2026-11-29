@@ -16,6 +16,7 @@ Widgets na tela inicial.
 Ajustes:
 
 - **O botão agora é Feito**, no app, nos avisos e nos widgets, porque serve para remédio, água e hábito.
+- **Próximo remédio mostra só remédio:** água e itens do tipo **Outro** (como "Telas longe na hora de dormir") ficam no widget **Hoje**. Sem remédio pendente, aparece **Tudo feito por hoje**.
 - **Próximo remédio diz quando:** **Agora · 15:20** (até 1 hora), **Atrasado · 08:00** ou **Hoje às 21:00**.
 - **Hoje mostra o que vem depois:** até 3 próximos itens do dia, sem repetir a água.
 - **Virada do dia:** os widgets se atualizam logo depois da meia-noite e não mostram mais itens que só valiam ontem, como a garrafa do treino.

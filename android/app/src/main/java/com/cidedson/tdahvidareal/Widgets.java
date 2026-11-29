@@ -129,7 +129,9 @@ final class Widgets {
             JSONObject x = d.optJSONObject(i);
             if (x == null || (!dia && x.optBoolean("u"))) continue;
             boolean agua = x.optBoolean("a");
-            if ((dia && x.optBoolean("t")) || (soRemedio && agua)) continue;
+            // Widget de remédio: só itens do tipo Remédio (água e "Outro" ficam no widget Hoje).
+            boolean remedio = x.has("r") ? x.optBoolean("r") : !agua;
+            if ((dia && x.optBoolean("t")) || (soRemedio && !remedio)) continue;
             if (agua && min(x.optString("h")) < agora - 60) continue;
             return x;
         }
@@ -232,7 +234,7 @@ final class Widgets {
         RemoteViews v = new RemoteViews(ctx.getPackageName(), R.layout.widget_remedio);
         JSONObject e = estado(ctx), x = proximaDose(e, true);
         if (x == null) {
-            v.setTextViewText(R.id.w_nome, e.length() == 0 ? "Abra o app" : "Tudo tomado");
+            v.setTextViewText(R.id.w_nome, e.length() == 0 ? "Abra o app" : "Tudo feito");
             v.setTextViewText(R.id.w_hora, e.length() == 0 ? "para começar" : "por hoje");
             v.setViewVisibility(R.id.w_tomei, View.GONE);
         } else {

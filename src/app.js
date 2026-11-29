@@ -2849,7 +2849,7 @@ function widgetState() {
   const dk = todayKey(), p = S.page && S.page.id === dk ? S.page : null;
   if (!p) return null;
   const tk = p.doses || {};
-  const doses = dosesForDay(dk).map(d => ({ k: d.key, n: d.name, h: d.time, t: !!tk[d.key], a: d.kind === 'agua', u: !!d.once }));
+  const doses = dosesForDay(dk).map(d => ({ k: d.key, n: d.name, h: d.time, t: !!tk[d.key], a: d.kind === 'agua', r: d.kind === 'remedio', u: !!d.once }));
   const itens = calItems(new Date()).filter(x => x.at !== null).map(x => ({ h: hm(x.at), n: x.title, tipo: x.kind }));
   const { done, total } = progressToday();
   const g = waterGoal(dk);
