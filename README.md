@@ -68,6 +68,7 @@ Sem conta e sem servidor: os dados ficam no celular, e o backup vai para o Googl
 | **Lista de compras** | Itens por vírgula, carrinho, **Mandar a lista** pelo WhatsApp; o assistente adiciona o que acabou. |
 | **O que eu como?** | Foto da geladeira: a IA diz o que reconheceu, sugere 3 refeições dentro das suas metas e põe na lista o que falta. |
 | **Receber do WhatsApp** | Copie a mensagem no WhatsApp e toque em **Colar mensagem copiada**: o texto vira tarefa, compra, ideia, ou a IA organiza. Fotos vão por **Compartilhar**, e texto selecionado em outros apps por **Mandar para o TDAH**. |
+| **Widgets** | Na tela inicial: **Hoje** (próximo item, progresso, água e hábitos), **Atalhos** (Anotar, Falar, Colar, Foco 25), **Próximo remédio** com **Tomei** e **Água** com **+ copo**. |
 | **Próximo fixo** | Uma notificação fixa, sem som, com o próximo remédio e o passo atual, que só sai quando você conclui. |
 | **Prioridades** | Matriz de Eisenhower: Faz hoje, Agenda, Rápido ou repassa e Solta. Prazo até amanhã sobe para urgente; o que fica 7 dias na Solta vai para "Talvez um dia". Sugere as 3 do dia: uma do Faz hoje, uma da Agenda e uma rápida. |
 | **Tarefa em 3 fases** | **O quê** (pronto quando), **Como** (passos com minutos, material, quando) e **Faz** (os passos ficam travados e o foco mostra só o atual). |

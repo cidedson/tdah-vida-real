@@ -2,6 +2,17 @@
 
 Cada push na `main` gera um APK em [Releases](../../releases). O número final da versão é o número do build.
 
+## 2.5 — 29 de novembro de 2026
+
+Widgets na tela inicial.
+
+- **Hoje (4×2):** o próximo remédio, compromisso ou tarefa com horário (ou o que está atrasado), o progresso do dia, a água e os hábitos. Toque para abrir o app.
+- **Atalhos (4×1):** **+ Anotar**, **Falar** (assistente com o microfone), **Colar** (a mensagem copiada do WhatsApp) e **Foco 25**.
+- **Próximo remédio (3×1, dá para diminuir):** nome e horário, com **Tomei**.
+- **Água (2×2):** a barra da meta e o botão **+ copo**.
+- Os botões abrem o app e fazem a ação na hora. Os widgets se atualizam sempre que algo muda no app e, sozinhos, a cada 30 minutos; num dia novo, mostram tudo ainda por marcar até o app abrir.
+- Para pôr: segure um espaço vazio da tela inicial › **Widgets** › **TDAH na Vida Real**.
+
 ## 2.4 — 29 de novembro de 2026
 
 Menos decisões pequenas na cabeça (ideias do Toqi).

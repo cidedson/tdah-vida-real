@@ -207,6 +207,15 @@ export async function takeShared() {
   if (!isNative()) return null;
   try { const r = await Alerta.compartilhado(); return r && (r.texto || r.imagem) ? r : null; } catch (e) { return null; }
 }
+// Widgets da tela inicial: o app manda o resumo do dia; o botão do widget volta como ação ao abrir o app.
+export async function updateWidgets(json) {
+  if (!isNative()) return;
+  try { await Alerta.atualizarWidgets({ estado: json }); } catch (e) { /* sem widgets */ }
+}
+export async function takeWidgetAction() {
+  if (!isNative()) return null;
+  try { const r = await Alerta.acaoWidget(); return (r && r.acao) || null; } catch (e) { return null; }
+}
 // O que a pessoa copiou (ex.: "Copiar" numa mensagem do WhatsApp).
 export async function readClipboard() {
   if (isNative()) { try { const r = await Alerta.lerAreaTransferencia(); return (r && r.texto) || ''; } catch (e) { return ''; } }

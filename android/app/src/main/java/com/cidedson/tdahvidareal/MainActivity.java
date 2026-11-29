@@ -11,12 +11,16 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(DocBackupPlugin.class);
         registerPlugin(AlertaPlugin.class);
         super.onCreate(savedInstanceState);
-        if (savedInstanceState == null) Compartilhado.guardar(this, getIntent());
+        if (savedInstanceState == null) {
+            Compartilhado.guardar(this, getIntent());
+            Widgets.guardarAcao(getIntent());
+        }
     }
 
     @Override
     protected void onNewIntent(Intent intent) {
         Compartilhado.guardar(this, intent); // antes do Capacitor, que só olha links
+        Widgets.guardarAcao(intent);
         super.onNewIntent(intent);
     }
 }

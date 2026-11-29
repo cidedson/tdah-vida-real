@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="w_card">#182220</color>
+    <color name="w_ink">#E8EEEC</color>
+    <color name="w_muted">#9AA9A5</color>
+    <color name="w_accent">#6FC2B8</color>
+    <color name="w_on_accent">#0F1F1D</color>
+    <color name="w_soft">#1E3532</color>
+    <color name="w_water">#5AA0E6</color>
+</resources>

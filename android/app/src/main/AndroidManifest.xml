@@ -68,6 +68,32 @@
 
         <!-- Desliga o Não perturbe no fim do bloco de foco -->
         <receiver android:name=".NaoPerturbeReceiver" android:exported="false" />
+        <!-- Widgets da tela inicial -->
+        <receiver android:name=".WidgetHoje" android:exported="false" android:label="Hoje">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_hoje_info" />
+        </receiver>
+        <receiver android:name=".WidgetAtalhos" android:exported="false" android:label="Atalhos">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_atalhos_info" />
+        </receiver>
+        <receiver android:name=".WidgetRemedio" android:exported="false" android:label="Próximo remédio">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_remedio_info" />
+        </receiver>
+        <receiver android:name=".WidgetAgua" android:exported="false" android:label="Água">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_agua_info" />
+        </receiver>
+
         <!-- Botão "Parar o som" da notificação que aparece enquanto o alarme toca -->
         <receiver android:name=".PararSomReceiver" android:exported="false" />
 

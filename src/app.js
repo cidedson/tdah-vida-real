@@ -7,7 +7,7 @@ import { parseCapture, nextOccurrence, repLabel, validRep, guessCat, whenLabel, 
 import { MOODS, moodOf, face, phraseOfDay } from './mood.js';
 import { checkUpdate, cachedUpdate, isNewer, lastChecked, RELEASES_URL } from './update.js';
 
-const VERSION = '2.4 (navegador)';
+const VERSION = '2.5 (navegador)';
 const TUTORIAL_URL = 'https://cidedson.github.io/como-usar/'; // não pode começar com /t: esses links abrem o app (App Links)
 
 // ---------------- Estado ----------------
@@ -2844,6 +2844,48 @@ function morningCard() {
     ${hasAI() ? `<button class="ghost mt" style="width:100%" onclick="A.morningAI()">${svg('assistente', 16)} Montar meu dia com a IA</button>` : ''}</div>`;
 }
 
+// ----- Widgets (2.5): o resumo do dia vai para a tela inicial; os botões voltam como ações -----
+function widgetState() {
+  const dk = todayKey(), p = S.page && S.page.id === dk ? S.page : null;
+  if (!p) return null;
+  const tk = p.doses || {};
+  const doses = dosesForDay(dk).map(d => ({ k: d.key, n: d.name, h: d.time, t: !!tk[d.key], a: d.kind === 'agua' }));
+  const itens = calItems(new Date()).filter(x => x.at !== null).map(x => ({ h: hm(x.at), n: x.title, tipo: x.kind }));
+  const { done, total } = progressToday();
+  const g = waterGoal(dk);
+  return { dia: dk, doses, itens, feitos: done, total, agua: g ? { ml: waterToday(p), meta: g, copo: waterCopo() } : null,
+    hab: { f: S.habits.filter(hb => hb.days && hb.days[dk]).length, t: S.habits.length } };
+}
+let widgetSent = '';
+function syncWidgets() {
+  if (!N.isNative()) return;
+  const st = widgetState(); if (!st) return;
+  const j = JSON.stringify(st); if (j === widgetSent) return;
+  widgetSent = j; N.updateWidgets(j);
+}
+async function checkWidgetAction() {
+  const a = await N.takeWidgetAction();
+  if (a) await runWidgetAction(a);
+}
+async function runWidgetAction(a) {
+  if (S.onb) return;
+  if (S.page.id !== todayKey()) await loadPage(todayKey());
+  S.viewingPast = false; S.drawer = false; S.shared = null;
+  if (a === 'abrir:remedios') { S.tab = 'remedios'; render(); return; }
+  if (a === 'anotar') { S.tab = 'hoje'; render(); A.newTask(); return; }
+  if (a === 'falar') { A.openAssistant(); setTimeout(() => A.voiceSend(), 400); return; }
+  if (a === 'colar') { S.tab = 'hoje'; render(); setTimeout(() => A.pasteShared(), 300); return; }
+  if (a === 'foco') { A.focusStart(25); return; }
+  if (a.startsWith('tomei:')) {
+    const key = a.slice(6), d = dosesForDay(todayKey()).find(x => x.key === key);
+    S.tab = 'hoje';
+    if (d && !(S.page.doses || {})[key]) { await markDose(key, todayKey(), true); toast(`${d.name}: marcado`); }
+    render(); return;
+  }
+  if (a === 'agua+') { S.tab = 'remedios'; render(); await A.aguaAdd(waterCopo()); toast(`+ ${waterCopo()} mL de água`); return; }
+  S.tab = 'hoje'; render(); window.scrollTo(0, 0);
+}
+
 // ----- Pontos, nível, sequência e recompensas -----
 const XP_RULES = [['Dia perfeito: prioridades e remédios do dia feitos', 20], ['Meta de água batida', 10], ['Meta da semana de um hábito', 10], ['Tarefa concluída (+1 a cada 3 dias parada, até +10)', 10], ['Bloco de foco', 10], ['Rotina concluída (mínima: 5)', 10], ['Prioridade do dia feita', 5], ['Passo de tarefa', 2], ['Hábito feito', 3], ['Remédio ou água marcado', 2], ['Item do Feito hoje ou do Meu dia', 2], ['Item do Corpo em dia', 1], ['Humor do dia', 1]];
 const DEFAULT_REWARDS = [['Um episódio de série', 40], ['Café ou doce especial', 60], ['Uma hora de jogo sem culpa', 100]];
@@ -3046,6 +3088,7 @@ function render() {
   queueMicrotask(fitText);
   applyTheme();
   later('pin', updatePinned, 700);
+  later('widgets', syncWidgets, 800);
   if (S.onb) { document.body.className = 'nonav'; app.innerHTML = scrOnboarding(); return; }
   const out = (SCREENS[S.tab] || scrHoje)();
   if (out.raw) {
@@ -4115,7 +4158,7 @@ const A = {
   },
 };
 window.A = A;
-window.__tdah = { setVer: v => { S.currentVer = v; S.update = cachedUpdate(); }, checkUpdate: maybeCheckUpdate, S, xpTotal, xpLevel, xpStreak, xpCoins, stepMins, discPath, calItems, ageBonus, perfectDay, waterGoal, waterToday, sleepWindow, waterPlan, trainingFor, habStreak, habWeekCount, habNorm, syncHabits, habitPlan, pageHasContent, pastSummary, dayDigest, addCompras, comprasTexto, dosePlan, doseNotifList: N.doseNotifList, setLoud: N.setLoud, carryPlan, dosesForDay, pinnedPlan, handleIncomingData, handleIncomingUri, taskPayload, taskShareText, shareLink }; // para testes
+window.__tdah = { setVer: v => { S.currentVer = v; S.update = cachedUpdate(); }, checkUpdate: maybeCheckUpdate, S, xpTotal, xpLevel, xpStreak, xpCoins, stepMins, discPath, calItems, ageBonus, perfectDay, waterGoal, waterToday, sleepWindow, waterPlan, trainingFor, habStreak, habWeekCount, habNorm, syncHabits, habitPlan, pageHasContent, pastSummary, dayDigest, addCompras, comprasTexto, widgetState, runWidgetAction, dosePlan, doseNotifList: N.doseNotifList, setLoud: N.setLoud, carryPlan, dosesForDay, pinnedPlan, handleIncomingData, handleIncomingUri, taskPayload, taskShareText, shareLink }; // para testes
 
 // ---------------- Início ----------------
 async function start() {
@@ -4146,6 +4189,7 @@ async function start() {
     await syncNotifications();
     render();
     checkShared();
+    checkWidgetAction();
     maybeCheckUpdate();
   }
   // Botão voltar: fecha telas internas antes de sair
@@ -4165,9 +4209,10 @@ async function start() {
   });
   // Ao voltar para o app: troca de dia e agenda atualizada
   document.addEventListener('visibilitychange', async () => {
-    if (document.visibilityState !== 'visible') { maybeAutoBackup(); updatePinned(true); return; }
+    if (document.visibilityState !== 'visible') { maybeAutoBackup(); updatePinned(true); syncWidgets(); return; }
     N.stopAlarm(); // abriu o app: o alarme já cumpriu o papel
     checkShared();
+    checkWidgetAction();
     N.pinnedVisible().then(v => { if (!v) updatePinned(true); });
     if (!S.viewingPast && S.page.id !== todayKey()) await loadPage(todayKey());
     S.pastList = null; S._pastLoading = false; // a lista de páginas anteriores se refaz

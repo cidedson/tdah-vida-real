@@ -273,6 +273,26 @@ public class AlertaPlugin extends Plugin {
         }
     }
 
+    /** { estado }: resumo do dia em JSON para os widgets da tela inicial. */
+    @PluginMethod
+    public void atualizarWidgets(PluginCall call) {
+        try {
+            Widgets.salvar(getContext(), call.getString("estado", "{}"));
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("Não consegui atualizar os widgets: " + e.getMessage());
+        }
+    }
+
+    /** Ação de um botão de widget que abriu o app: { acao } ou vazio. */
+    @PluginMethod
+    public void acaoWidget(PluginCall call) {
+        JSObject r = new JSObject();
+        String a = Widgets.pegarAcao();
+        if (a != null) r.put("acao", a);
+        call.resolve(r);
+    }
+
     /** Texto da área de transferência (o que a pessoa copiou no WhatsApp, por exemplo): { texto }. */
     @PluginMethod
     public void lerAreaTransferencia(PluginCall call) {
