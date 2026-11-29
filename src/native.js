@@ -221,7 +221,7 @@ export async function readClipboard() {
   if (isNative()) { try { const r = await Alerta.lerAreaTransferencia(); return (r && r.texto) || ''; } catch (e) { return ''; } }
   try { return await navigator.clipboard.readText(); } catch (e) { return ''; }
 }
-// Para o alarme que está tocando (abriu o app, tocou em Tomei).
+// Para o alarme que está tocando (abriu o app, tocou em Feito).
 export async function stopAlarm() {
   if (!isNative()) return;
   try { await Alerta.pararToque(); } catch (e) { /* nada tocando */ }
@@ -261,16 +261,16 @@ export async function dndOff() { if (isNative()) { try { await Alerta.desligarNa
 const lsGet = k => { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch (e) { return []; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 
-// Canal de alta prioridade + botões "Tomei" e "Lembrar em 15 min". onAction(actionId, extra)
+// Canal de alta prioridade + botões "Feito" e "Lembrar em 15 min". onAction(actionId, extra)
 export async function initDoseNotifications(onAction) {
   if (!isNative()) return;
   try {
     await LocalNotifications.createChannel({ id: CHANNEL, name: 'Remédios e água', description: 'Horários de remédios, água e lembretes de levar remédio', importance: 5, visibility: 1, vibration: true });
     await LocalNotifications.registerActionTypes({ types: [
-      { id: 'DOSE', actions: [{ id: 'taken', title: 'Tomei' }, { id: 'snooze', title: 'Lembrar em 15 min' }] },
-      { id: 'FIXO_D', actions: [{ id: 'fixo_tomei', title: 'Tomei' }] },
+      { id: 'DOSE', actions: [{ id: 'taken', title: 'Feito' }, { id: 'snooze', title: 'Lembrar em 15 min' }] },
+      { id: 'FIXO_D', actions: [{ id: 'fixo_tomei', title: 'Feito' }] },
       { id: 'FIXO_P', actions: [{ id: 'fixo_feito', title: 'Feito' }] },
-      { id: 'FIXO_DP', actions: [{ id: 'fixo_tomei', title: 'Tomei' }, { id: 'fixo_feito', title: 'Passo feito' }] },
+      { id: 'FIXO_DP', actions: [{ id: 'fixo_tomei', title: 'Feito' }, { id: 'fixo_feito', title: 'Passo feito' }] },
       { id: 'HABITO', actions: [{ id: 'hab_feito', title: 'Feito' }, { id: 'hab_snooze', title: 'Lembrar em 15 min' }] },
     ] });
     await LocalNotifications.addListener('localNotificationActionPerformed', ev => {
@@ -296,7 +296,7 @@ export async function cancelIds(ids) {
 }
 
 const snoozeMap = () => { const m = lsGet('snooze_ids'); return m && !Array.isArray(m) ? m : {}; };
-// Tomei: cancela os "lembrar em 15 min" ainda pendentes desse item.
+// Feito: cancela os "lembrar em 15 min" ainda pendentes desse item.
 export async function cancelSnooze(key) {
   const m = snoozeMap(); const ids = m[key]; if (!ids || !ids.length) return;
   delete m[key]; lsSet('snooze_ids', m); await cancelIds(ids);
@@ -306,7 +306,7 @@ export async function snoozeDose(extra, minutes = 15) {
   const at = new Date(Date.now() + minutes * 60000);
   const m = snoozeMap(); (m[extra.key] = m[extra.key] || []).push(hashId('snooze:' + extra.key + ':' + at.getTime())); lsSet('snooze_ids', m);
   await LocalNotifications.schedule({ notifications: [{
-    id: hashId('snooze:' + extra.key + ':' + at.getTime()), title: extra.title || 'Lembrete', body: extra.body || 'Toque em Tomei quando tomar.',
+    id: hashId('snooze:' + extra.key + ':' + at.getTime()), title: extra.title || 'Lembrete', body: extra.body || 'Toque em Feito quando fizer.',
     schedule: { at, allowWhileIdle: true }, channelId: quietAt(at) ? 'noite' : doseChannel(), actionTypeId: 'DOSE', extra: { ...extra, kind: 'dose-snooze' },
   }] });
   if (LOUD.dose && !quietAt(at)) await toque({ id: hashId('snooze:' + extra.key + ':' + at.getTime()), rep: 'uma', at });

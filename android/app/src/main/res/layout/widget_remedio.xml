@@ -46,7 +46,7 @@
         android:gravity="center"
         android:paddingStart="14dp"
         android:paddingEnd="14dp"
-        android:text="Tomei"
+        android:text="Feito"
         android:textColor="@color/w_on_accent"
         android:textSize="14sp"
         android:textStyle="bold"

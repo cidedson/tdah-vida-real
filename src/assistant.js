@@ -158,7 +158,7 @@ export const TOOLS = [
   },
   {
     name: 'definir_horarios',
-    description: 'Cria ou atualiza um item de "Remédios e água" com horários DIÁRIOS (o celular avisa todo dia com o botão Tomei). Use para água, remédios e hábitos com horário fixo. Não use adicionar_lembrete para isso.',
+    description: 'Cria ou atualiza um item de "Remédios e água" com horários DIÁRIOS (o celular avisa todo dia com o botão Feito). Use para água, remédios e hábitos com horário fixo. Não use adicionar_lembrete para isso.',
     input_schema: {
       type: 'object',
       properties: {

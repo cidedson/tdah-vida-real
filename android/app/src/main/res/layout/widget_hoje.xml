@@ -38,6 +38,17 @@
         android:textStyle="bold" />
 
     <TextView
+        android:id="@+id/w_depois"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:ellipsize="end"
+        android:maxLines="4"
+        android:textColor="@color/w_ink"
+        android:textSize="13sp"
+        android:visibility="gone" />
+
+    <TextView
         android:id="@+id/w_linha"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

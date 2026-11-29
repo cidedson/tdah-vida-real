@@ -214,7 +214,7 @@ function doseRow(d) {
   const p = S.page; const taken = (p.doses || {})[d.key];
   const isToday = p.id === todayKey();
   const late = isToday && !taken && Date.now() > atTime(new Date(), d.time).getTime();
-  const st = taken ? `tomado às ${hm(taken)}` : late ? (d.kind === 'agua' ? 'passou do horário' : 'ainda não marcado') : d.treino ? `treino às ${d.treino.start}, vá bebendo aos goles` : (d.carry && carryToday().has(d.key) ? 'levar junto' : '');
+  const st = taken ? `feito às ${hm(taken)}` : late ? (d.kind === 'agua' ? 'passou do horário' : 'ainda não marcado') : d.treino ? `treino às ${d.treino.start}, vá bebendo aos goles` : (d.carry && carryToday().has(d.key) ? 'levar junto' : '');
   const sub = [d.ml ? `${d.ml} mL` : '', st].filter(Boolean).join(' · ');
   return `<div class="dose-row ${taken ? 'done' : ''}"><span class="t">${d.time}</span><span class="nm">${h(d.name)}${sub ? `<div class="small" style="font-weight:500;${late || st === 'levar junto' ? 'color:var(--warn)' : ''}">${sub}</div>` : ''}</span><button class="circ ${taken ? 'on' : ''}" onclick="A.toggleDose('${d.key}')" aria-label="${taken ? 'Desmarcar' : 'Marcar'} ${h(d.name)} das ${d.time}">${taken ? svg('check', 16, 3) : ''}</button></div>`;
 }
@@ -241,7 +241,7 @@ async function dosePlan() {
   const daily = doses.map(d => {
     const [hour, minute] = d.time.split(':').map(Number);
     const title = d.kind === 'agua' ? `Água: beba ${d.ml} mL` : `Hora de: ${d.name}`;
-    const body = d.kind === 'agua' ? `${d.name}. Toque em Tomei quando beber.` : `Horário das ${d.time}. Toque em Tomei quando tomar.`;
+    const body = d.kind === 'agua' ? `${d.name}. Toque em Feito quando beber.` : `Horário das ${d.time}. Toque em Feito quando fizer.`;
     const skipToday = !!takenToday[d.key] && atTime(new Date(), d.time).getTime() > Date.now();
     return { key: d.key, hour, minute, title, body, skipToday, extra: { kind: 'dose', key: d.key, title, body } };
   });
@@ -253,7 +253,7 @@ async function dosePlan() {
       const dk = todayKey(day);
       for (const d of doses) {
         if (d.kind === 'agua' || (dk === today && takenToday[d.key])) continue;
-        const title = `Ainda não marcou: ${d.name}`, body = `Era às ${d.time}. Já tomou? Toque em Tomei.`;
+        const title = `Ainda não marcou: ${d.name}`, body = `Era às ${d.time}. Já fez? Toque em Feito.`;
         once.push({ id: N.hashId(`fu:${d.key}:${dk}`), title, body, at: new Date(atTime(day, d.time).getTime() + follow * 60000), actions: true, extra: { kind: 'dose-followup', key: d.key, day: dk, title, body } });
       }
     }
@@ -262,7 +262,7 @@ async function dosePlan() {
     const day = new Date(); day.setHours(0, 0, 0, 0); day.setDate(day.getDate() + i);
     const dk = todayKey(day), tr = trainingFor(dk); if (!tr) continue;
     const key = `treino@${tr.time}`; if (dk === today && takenToday[key]) continue;
-    const title = `Treino às ${tr.start}: encha a garrafa`, body = `Leve ${tr.ml} mL e vá bebendo aos goles durante o treino. Toque em Tomei quando terminar a garrafa.`;
+    const title = `Treino às ${tr.start}: encha a garrafa`, body = `Leve ${tr.ml} mL e vá bebendo aos goles durante o treino. Toque em Feito quando terminar a garrafa.`;
     once.push({ id: N.hashId(`treino:${dk}`), title, body, at: atTime(day, tr.time), actions: true, extra: { kind: 'dose', key, day: dk, title, body } });
   }
   for (const c of carryPlan([...(S.events || []), ...(S.eventsWeek || [])])) {
@@ -302,7 +302,7 @@ async function onDoseAction(actionId, extra) {
   if (extra && extra.kind === 'fixo') {
     lastPinKey = null; // o Android tira a notificação ao tocar: postar de novo
     if (S.page.id !== todayKey()) await loadPage(todayKey());
-    if (actionId === 'fixo_tomei' && extra.dose) { await markDose(extra.dose, todayKey(), true); toast('Marcado como tomado'); }
+    if (actionId === 'fixo_tomei' && extra.dose) { await markDose(extra.dose, todayKey(), true); toast('Marcado como feito'); }
     else if (actionId === 'fixo_feito') await completeCurrent(extra);
     S.tab = 'hoje'; S.openRoutine = null; S.drawer = false; render(); return;
   }
@@ -313,7 +313,7 @@ async function onDoseAction(actionId, extra) {
   }
   if (extra && extra.key === 'resumo-semana') { S.tab = 'semana'; S.drawer = false; render(); return; }
   if (extra && String(extra.key || '').startsWith('manha:')) { if (S.page.id !== todayKey()) await loadPage(todayKey()); S.viewingPast = false; S.tab = 'hoje'; S.drawer = false; render(); window.scrollTo(0, 0); return; }
-  if (extra && extra.key && actionId === 'taken') { await markDose(extra.key, extra.day || todayKey(), true); toast('Marcado como tomado'); }
+  if (extra && extra.key && actionId === 'taken') { await markDose(extra.key, extra.day || todayKey(), true); toast('Marcado como feito'); }
   else if (extra && extra.key && actionId === 'snooze') { await N.snoozeDose(extra, 15); toast('Aviso de novo em 15 min'); }
   if (S.page.id !== todayKey() && !S.viewingPast) await loadPage(todayKey());
   S.tab = 'hoje'; S.openRoutine = null; render();
@@ -341,12 +341,12 @@ function toolRemedios() {
   const exact = !N.isNative() ? '' : S.exact === 'granted'
     ? '<p class="small mt">Alarmes exatos: permitidos. Os avisos chegam na hora certa.</p>'
     : `<div class="alert mt">Para os avisos chegarem na hora exata, permita "Alarmes e lembretes" para este app.</div><button class="mt" style="width:100%" onclick="A.openExact()">Permitir alarmes exatos</button>`;
-  return `<div class="card"><h2>Remédios e água</h2><p class="hint">Cada horário vira um aviso diário com o botão "Tomei". Se você não marcar, o app avisa de novo. Se tiver um compromisso no horário, avisa antes para você levar.</p>
+  return `<div class="card"><h2>Remédios e água</h2><p class="hint">Cada horário vira um aviso diário com o botão "Feito". Se você não marcar, o app avisa de novo. Se tiver um compromisso no horário, avisa antes para você levar.</p>
     <div class="row"><input class="grow" type="text" id="medInput" placeholder="Novo item, ex.: Água ou Remédio X 10 mg" onkeydown="if(event.key==='Enter')A.addMed()"><button onclick="A.addMed()">+</button></div>
     <div class="mt">${list || '<p class="hint" style="margin:0">Nada cadastrado ainda.</p>'}</div></div>
   ${fromBody}
   <div class="card"><h2>Avisos</h2>
-    <h3>Se eu não marcar "Tomei", avisar de novo</h3><select onchange="A.setDoseSetting('doseFollowMin', this.value)">${opt(0, followMin(), 'Não avisar de novo')}${opt(15, followMin(), '15 min depois')}${opt(30, followMin(), '30 min depois')}${opt(60, followMin(), '1 hora depois')}</select>
+    <h3>Se eu não marcar "Feito", avisar de novo</h3><select onchange="A.setDoseSetting('doseFollowMin', this.value)">${opt(0, followMin(), 'Não avisar de novo')}${opt(15, followMin(), '15 min depois')}${opt(30, followMin(), '30 min depois')}${opt(60, followMin(), '1 hora depois')}</select>
     <h3>Aviso de levar o remédio</h3><select onchange="A.setDoseSetting('carryMin', this.value)">${opt(30, carryMin(), '30 min antes do compromisso')}${opt(60, carryMin(), '1 hora antes do compromisso')}${opt(90, carryMin(), '1h30 antes do compromisso')}${opt(120, carryMin(), '2 horas antes do compromisso')}</select>
     <p class="small mt">O aviso de levar usa a agenda do celular dos próximos 7 dias e se atualiza toda vez que você abre o app.</p>
     ${exact}</div>`;
@@ -355,7 +355,7 @@ function toolRemedios() {
 function scrRemedios() {
   const doses = dosesForDay();
   const plus = `<button class="iconbtn" style="background:var(--accent-soft);color:var(--accent);border-radius:22px" onclick="A.medAdd()" aria-label="Adicionar item">${svg('plus', 22, 2.2)}</button>`;
-  if (!doses.length) return ['Remédios e água', 'Horários com aviso e botão Tomei', toolRemedios(), { right: plus }];
+  if (!doses.length) return ['Remédios e água', 'Horários com aviso e botão Feito', toolRemedios(), { right: plus }];
   const p = S.page; p.doses = p.doses || {}; const tk = p.doses;
   const isToday = p.id === todayKey();
   const n = doses.length, done = doses.filter(d => tk[d.key]).length;
@@ -373,7 +373,7 @@ function scrRemedios() {
       const late = atTime(new Date(), next.time).getTime() < now;
       hero = `<div class="hero"><div class="row" style="align-items:flex-start"><div class="grow"><p class="eyebrow">${late ? 'Atrasado' : 'Próximo'} · ${next.time}</p><p class="bigname">${h(next.name)}</p></div>${c ? '<span class="tag warn">Levar junto</span>' : ''}</div>
         ${c ? `<p class="sub2 mt">Você vai estar em "${h(c.event.title)}" das ${hm(c.event.start)} às ${hm(c.event.end)}. O aviso de levar chega às ${hm(c.notifyAt.getTime())}.</p>` : ''}
-        <div class="row mt" style="gap:10px"><button class="light" style="display:inline-flex;align-items:center;justify-content:center;gap:8px" onclick="A.toggleDose('${next.key}')">${svg('check', 18, 2.6)}Tomei</button><button class="outline" onclick="A.snoozeNow('${next.key}')">Lembrar em 15 min</button></div></div>`;
+        <div class="row mt" style="gap:10px"><button class="light" style="display:inline-flex;align-items:center;justify-content:center;gap:8px" onclick="A.toggleDose('${next.key}')">${svg('check', 18, 2.6)}Feito</button><button class="outline" onclick="A.snoozeNow('${next.key}')">Lembrar em 15 min</button></div></div>`;
     } else hero = `<div class="hero"><p class="eyebrow">Hoje</p><p class="bigname">Tudo marcado por hoje.</p></div>`;
   }
   const hr = d => Number(d.time.slice(0, 2));
@@ -385,7 +385,7 @@ function scrRemedios() {
     <div class="card" style="padding-top:4px">${list}</div>
     <button class="ghost" style="width:100%;margin-bottom:12px" onclick="A.toggleMedEdit()">${S.medEdit ? 'Fechar edição' : 'Editar horários e avisos'}</button>
     ${S.medEdit ? toolRemedios() : ''}`;
-  return ['Remédios e água', isToday ? 'Toque no círculo quando tomar' : `Página de ${fmtDateKey(p.id)}`, body, { right: plus }];
+  return ['Remédios e água', isToday ? 'Toque no círculo quando fizer' : `Página de ${fmtDateKey(p.id)}`, body, { right: plus }];
 }
 
 // ---------------- Próximo fixo na barra de notificações ----------------
@@ -424,7 +424,7 @@ function pinnedPlan() {
     const curTxt = `${cur.title}${cur.step && cur.step !== cur.title ? ' — ' + cur.step : ''}`;
     if (dose) { body = `Agora: ${curTxt}`; lines.push(body); actionType = 'FIXO_DP'; }
     else { title = `Agora: ${cur.title}`; body = cur.step && cur.step !== cur.title ? `Passo: ${cur.step}` : 'Toque em Feito quando terminar.'; lines.push(body); actionType = 'FIXO_P'; }
-  } else { body = lines[0] || 'Toque em Tomei quando tomar.'; actionType = 'FIXO_D'; if (!lines.length) lines.push(body); }
+  } else { body = lines[0] || 'Toque em Feito quando fizer.'; actionType = 'FIXO_D'; if (!lines.length) lines.push(body); }
   const nextEv = (S.events || []).filter(e => !e.allDay && e.start > now).sort((a, b) => a.start - b.start)[0];
   if (nextEv) lines.push(`Agenda: ${hm(nextEv.start)} ${nextEv.title}`);
   const { done, total } = progressToday();
@@ -887,7 +887,7 @@ function agoraCard() {
   if (dose) {
     const late = atTime(new Date(), dose.time).getTime() < now;
     main = `<p class="eyebrow">${late ? 'Atrasado' : 'Próximo'} · ${dose.time}</p><p class="bigname">${h(dose.name)}</p>`;
-    acts = `<button class="light" onclick="A.toggleDose('${dose.key}')">${svg('check', 16, 3)} Tomei</button><button class="outline" onclick="A.snoozeNow('${dose.key}')">Em 15 min</button>`;
+    acts = `<button class="light" onclick="A.toggleDose('${dose.key}')">${svg('check', 16, 3)} Feito</button><button class="outline" onclick="A.snoozeNow('${dose.key}')">Em 15 min</button>`;
   } else if (cur) {
     main = `<p class="eyebrow">Agora</p><p class="bigname">${h(cur.title)}</p>${cur.step && cur.step !== cur.title ? `<p class="sub2">Passo: ${h(cur.step)}</p>` : ''}`;
     acts = `<button class="light" onclick="A.focusStart(25, ${cur.top})">${svg('foco', 16)} Focar 25 min</button><button class="outline" onclick="A.doneCurrent()">Feito</button>`;
@@ -1735,7 +1735,7 @@ function buildContext() {
   if (dz.length) {
     const tk = (p && p.doses) || {};
     lines.push(S.settings.shareBody
-      ? 'Remédios e água hoje: ' + dz.map(d => `${d.time} ${d.name}${tk[d.key] ? ' (tomado)' : ''}`).join('; ')
+      ? 'Remédios e água hoje: ' + dz.map(d => `${d.time} ${d.name}${tk[d.key] ? ' (feito)' : ''}`).join('; ')
       : `Remédios e água hoje: ${dz.filter(d => tk[d.key]).length} de ${dz.length} horários marcados (detalhes não compartilhados).`);
   }
   lines.push('Rotinas: ' + S.routines.map(r => { const run = runOf(r); return `${r.title} (${run.checks.filter(Boolean).length}/${r.steps.length} hoje, ${timesLast7(r.id)}x em 7 dias${r.notifyTime ? ', lembrete ' + r.notifyTime : ''})`; }).join('; '));
@@ -2258,7 +2258,7 @@ function scrOnboarding() {
       break;
     case 'remedios':
       title = 'Remédios e água';
-      body = `<div class="card"><p class="hint">Cada horário vira um aviso com o botão "Tomei". Se tiver compromisso na agenda no horário, o app avisa antes para você levar. Não usa remédio? Pode pular.</p>
+      body = `<div class="card"><p class="hint">Cada horário vira um aviso com o botão "Feito". Se tiver compromisso na agenda no horário, o app avisa antes para você levar. Não usa remédio? Pode pular.</p>
         <h3>Remédio e horário</h3><input type="text" id="onbMedName" placeholder="Nome e dose, ex.: Remédio X 10 mg">
         <div class="row mt"><input type="time" id="onbMedTime" class="grow"><button onclick="A.onbAddMed()">+ Adicionar</button></div>
         <p class="small">Toma mais de uma vez por dia? Adicione o mesmo nome com outro horário.</p>
@@ -2849,7 +2849,7 @@ function widgetState() {
   const dk = todayKey(), p = S.page && S.page.id === dk ? S.page : null;
   if (!p) return null;
   const tk = p.doses || {};
-  const doses = dosesForDay(dk).map(d => ({ k: d.key, n: d.name, h: d.time, t: !!tk[d.key], a: d.kind === 'agua' }));
+  const doses = dosesForDay(dk).map(d => ({ k: d.key, n: d.name, h: d.time, t: !!tk[d.key], a: d.kind === 'agua', u: !!d.once }));
   const itens = calItems(new Date()).filter(x => x.at !== null).map(x => ({ h: hm(x.at), n: x.title, tipo: x.kind }));
   const { done, total } = progressToday();
   const g = waterGoal(dk);
@@ -3135,7 +3135,7 @@ const A = {
     const d = dosesForDay().find(x => x.key === key); if (!d) return;
     if (!N.isNative()) return toast('O lembrete de novo funciona no app Android');
     const title = d.kind === 'agua' ? `Água: beba ${d.ml} mL` : `Hora de: ${d.name}`;
-    await N.snoozeDose({ kind: 'dose', key, title, body: 'Toque em Tomei quando tomar.' }, 15);
+    await N.snoozeDose({ kind: 'dose', key, title, body: 'Toque em Feito quando fizer.' }, 15);
     toast('Aviso de novo em 15 min');
   },
   // Aparência e foco

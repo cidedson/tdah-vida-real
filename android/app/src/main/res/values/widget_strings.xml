@@ -2,6 +2,6 @@
 <resources>
     <string name="widget_hoje_desc">O próximo remédio ou compromisso, o progresso do dia, a água e os hábitos.</string>
     <string name="widget_atalhos_desc">Anotar, falar com o assistente, colar uma mensagem e começar um foco de 25 min.</string>
-    <string name="widget_remedio_desc">O próximo remédio, com o botão Tomei.</string>
+    <string name="widget_remedio_desc">O próximo da lista de remédios, com o botão Feito.</string>
     <string name="widget_agua_desc">A água de hoje e o botão de mais um copo.</string>
 </resources>

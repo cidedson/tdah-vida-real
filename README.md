@@ -32,7 +32,7 @@ Sem conta e sem servidor: os dados ficam no celular, e o backup vai para o Googl
   </tr>
   <tr>
     <td align="center"><img src="docs/telas/semana.png" width="230" alt="Resumo da semana com tarefas concluídas, 3 do dia, remédios, humor, foco e hábitos"><br><sub><b>Resumo da semana</b></sub></td>
-    <td align="center"><img src="docs/telas/remedios.png" width="230" alt="Remédios e água com o próximo horário e os botões Tomei e Lembrar em 15 min"><br><sub><b>Remédios e água</b> com aviso</sub></td>
+    <td align="center"><img src="docs/telas/remedios.png" width="230" alt="Remédios e água com o próximo horário e os botões Feito e Lembrar em 15 min"><br><sub><b>Remédios e água</b> com aviso</sub></td>
     <td align="center"><img src="docs/telas/hoje-escuro.png" width="230" alt="Tela Hoje no tema escuro"><br><sub><b>Tema escuro</b> ou automático</sub></td>
   </tr>
   <tr>
@@ -59,7 +59,7 @@ Sem conta e sem servidor: os dados ficam no celular, e o backup vai para o Googl
 | **Hoje** | Uma tela só com o que importa agora: o card **Agora** (o remédio da vez ou a prioridade, com o botão certo), ações rápidas (anotar, descarregar, foco de 25 min, dia ruim), o humor numa linha e o **Meu dia**, por Manhã, Tarde e Noite, com as 3 prioridades marcadas com ★. O resto do dia fica em linhas que abrem quando você toca. |
 | **Captura mágica** | Escreva ou fale do seu jeito: "dentista sexta 15h no centro", "pagar a luz todo dia 10". O app separa a data, a hora, o local, a repetição e a categoria, e avisa no horário. Funciona sem IA; com IA, ainda fatia em passos. |
 | **Humor em 1 toque** | Check-in na tela Hoje (animado, calmo, cansado, ansioso, pra baixo), com a frase do dia de recompensa, a energia e o humor da semana. Esqueceu um dia? Dá para marcar ou mudar o humor de ontem, de qualquer dia da semana ou de uma página antiga. |
-| **Remédios e água** | Aviso na hora com **Tomei** e **Lembrar em 15 min**, novo aviso se você não marcar e aviso para **levar o remédio** quando a agenda tem compromisso no horário. Marcou antes da hora, aquele não toca no dia. |
+| **Remédios e água** | Aviso na hora com **Feito** e **Lembrar em 15 min**, novo aviso se você não marcar e aviso para **levar o remédio** quando a agenda tem compromisso no horário. Marcou antes da hora, aquele não toca no dia. |
 | **Tocar no silencioso** | Remédios, tarefas, lembretes, rotinas e o fim do foco podem tocar pelo volume de alarme, mesmo com o celular no silencioso ou no vibrar. Controle do **volume de alarme** no próprio app, com prévia do som. Vários avisos na mesma hora tocam um som só, e a notificação **Parar o som** silencia na hora. |
 | **Horário de dormir** | Da higiene do sono até acordar, nada toca nem vibra: os avisos aparecem quietos. O lembrete que abre a higiene do sono continua tocando. |
 | **Meta de água** | Meta em mL pelo peso e pelo dia a dia, copos espalhados sozinhos entre acordar e a higiene do sono, e garrafa extra no dia de academia. Bateu, ganha pontos. |
@@ -68,7 +68,7 @@ Sem conta e sem servidor: os dados ficam no celular, e o backup vai para o Googl
 | **Lista de compras** | Itens por vírgula, carrinho, **Mandar a lista** pelo WhatsApp; o assistente adiciona o que acabou. |
 | **O que eu como?** | Foto da geladeira: a IA diz o que reconheceu, sugere 3 refeições dentro das suas metas e põe na lista o que falta. |
 | **Receber do WhatsApp** | Copie a mensagem no WhatsApp e toque em **Colar mensagem copiada**: o texto vira tarefa, compra, ideia, ou a IA organiza. Fotos vão por **Compartilhar**, e texto selecionado em outros apps por **Mandar para o TDAH**. |
-| **Widgets** | Na tela inicial: **Hoje** (próximo item, progresso, água e hábitos), **Atalhos** (Anotar, Falar, Colar, Foco 25), **Próximo remédio** com **Tomei** e **Água** com **+ copo**. |
+| **Widgets** | Na tela inicial: **Hoje** (próximo item, o que vem depois, progresso, água e hábitos), **Atalhos** (Anotar, Falar, Colar, Foco 25), **Próximo remédio** com **Feito** e **Água** com **+ copo**. |
 | **Próximo fixo** | Uma notificação fixa, sem som, com o próximo remédio e o passo atual, que só sai quando você conclui. |
 | **Prioridades** | Matriz de Eisenhower: Faz hoje, Agenda, Rápido ou repassa e Solta. Prazo até amanhã sobe para urgente; o que fica 7 dias na Solta vai para "Talvez um dia". Sugere as 3 do dia: uma do Faz hoje, uma da Agenda e uma rápida. |
 | **Tarefa em 3 fases** | **O quê** (pronto quando), **Como** (passos com minutos, material, quando) e **Faz** (os passos ficam travados e o foco mostra só o atual). |

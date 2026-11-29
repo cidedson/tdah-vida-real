@@ -1,5 +1,6 @@
 package com.cidedson.tdahvidareal;
 
+import android.app.AlarmManager;
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
 import android.content.ComponentName;
@@ -12,7 +13,10 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.Collections;
+import java.util.List;
 import java.util.Date;
 import java.util.Locale;
 
@@ -22,6 +26,7 @@ import java.util.Locale;
  */
 final class Widgets {
     static final String ACAO = "com.cidedson.tdahvidareal.WIDGET";
+    static final String VIRADA = "com.cidedson.tdahvidareal.WIDGET_VIRADA";
     private static final String PREFS = "widgets";
     private static final Locale BR = new Locale("pt", "BR");
     private static String acaoPendente;
@@ -39,6 +44,23 @@ final class Widgets {
         atualizar(ctx, m, WidgetAtalhos.class);
         atualizar(ctx, m, WidgetRemedio.class);
         atualizar(ctx, m, WidgetAgua.class);
+        agendarVirada(ctx);
+    }
+
+    /** Redesenha os widgets logo depois da meia-noite, para não ficar mostrando o dia anterior. */
+    private static void agendarVirada(Context ctx) {
+        try {
+            Calendar c = Calendar.getInstance();
+            c.add(Calendar.DAY_OF_MONTH, 1);
+            c.set(Calendar.HOUR_OF_DAY, 0);
+            c.set(Calendar.MINUTE, 1);
+            c.set(Calendar.SECOND, 0);
+            Intent i = new Intent(ctx, WidgetHoje.class).setAction(VIRADA);
+            PendingIntent pi = PendingIntent.getBroadcast(ctx, 7410, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+            if (am != null) am.set(AlarmManager.RTC, c.getTimeInMillis(), pi);
+        } catch (Exception ignored) {
+        }
     }
 
     private static void atualizar(Context ctx, AppWidgetManager m, Class<?> c) {
@@ -105,7 +127,7 @@ final class Widgets {
         int agora = agoraMin();
         for (int i = 0; i < d.length(); i++) {
             JSONObject x = d.optJSONObject(i);
-            if (x == null) continue;
+            if (x == null || (!dia && x.optBoolean("u"))) continue;
             boolean agua = x.optBoolean("a");
             if ((dia && x.optBoolean("t")) || (soRemedio && agua)) continue;
             if (agua && min(x.optString("h")) < agora - 60) continue;
@@ -114,16 +136,33 @@ final class Widgets {
         return null;
     }
 
-    private static JSONObject proximoItem(JSONObject e) {
-        if (!mesmoDia(e)) return null;
-        JSONArray it = e.optJSONArray("itens");
-        if (it == null) return null;
+    /** Tudo que ainda falta hoje, em ordem de horário: remédios (até os atrasados), água (até 1 h de atraso) e compromissos. */
+    private static List<JSONObject> fila(JSONObject e) {
+        List<JSONObject> out = new ArrayList<>();
+        boolean dia = mesmoDia(e);
         int agora = agoraMin();
-        for (int i = 0; i < it.length(); i++) {
-            JSONObject x = it.optJSONObject(i);
-            if (x != null && min(x.optString("h")) >= agora) return x;
+        JSONArray d = e.optJSONArray("doses");
+        if (d != null) for (int i = 0; i < d.length(); i++) {
+            JSONObject x = d.optJSONObject(i);
+            if (x == null || (dia && x.optBoolean("t")) || (!dia && x.optBoolean("u"))) continue;
+            if (x.optBoolean("a") && min(x.optString("h")) < agora - 60) continue;
+            out.add(x);
         }
-        return null;
+        JSONArray it = dia ? e.optJSONArray("itens") : null;
+        if (it != null) for (int i = 0; i < it.length(); i++) {
+            JSONObject x = it.optJSONObject(i);
+            if (x != null && min(x.optString("h")) >= agora) out.add(x);
+        }
+        Collections.sort(out, (a, b) -> Integer.compare(min(a.optString("h")), min(b.optString("h"))));
+        return out;
+    }
+
+    /** "Atrasado · 08:00", "Agora · 15:20" (até 1 hora) ou "Hoje às 21:00". */
+    private static String quando(String hhmm, boolean podeAtrasar) {
+        int m = min(hhmm), agora = agoraMin();
+        if (podeAtrasar && m < agora) return "Atrasado · " + hhmm;
+        if (m - agora <= 60) return "Agora · " + hhmm;
+        return "Hoje às " + hhmm;
     }
 
     private static String litros(int ml) { return String.format(BR, "%.1f L", ml / 1000.0); }
@@ -135,17 +174,30 @@ final class Widgets {
         boolean dia = mesmoDia(e);
         String d = new SimpleDateFormat("EEEE, d 'de' MMMM", BR).format(new Date());
         v.setTextViewText(R.id.w_dia, d.substring(0, 1).toUpperCase(BR) + d.substring(1));
-        JSONObject dose = proximaDose(e, false), item = proximoItem(e), x;
-        if (dose == null) x = item;
-        else if (item == null) x = dose;
-        else x = min(item.optString("h")) < min(dose.optString("h")) ? item : dose;
+        List<JSONObject> f = fila(e);
+        JSONObject x = f.isEmpty() ? null : f.get(0);
         if (x == null) {
             v.setTextViewText(R.id.w_rotulo, "AGORA");
-            v.setTextViewText(R.id.w_prox, e.length() == 0 ? "Abra o app uma vez para começar" : "Nada pendente agora");
+            v.setTextViewText(R.id.w_prox, e.length() == 0 ? "Abra o app uma vez para começar" : "Nada pendente hoje");
+            v.setViewVisibility(R.id.w_depois, View.GONE);
         } else {
-            boolean atrasado = x == dose && min(x.optString("h")) < agoraMin();
+            boolean atrasado = x.has("k") && min(x.optString("h")) < agoraMin();
             v.setTextViewText(R.id.w_rotulo, (atrasado ? "ATRASADO · " : "PRÓXIMO · ") + x.optString("h"));
             v.setTextViewText(R.id.w_prox, x.optString("n"));
+            // Depois: os próximos 3, sem repetir o mesmo nome (a água aparece uma vez só).
+            StringBuilder dp = new StringBuilder();
+            List<String> vistos = new ArrayList<>();
+            vistos.add(x.optString("n"));
+            int n = 0;
+            for (int i = 1; i < f.size() && n < 3; i++) {
+                JSONObject y = f.get(i);
+                if (vistos.contains(y.optString("n"))) continue;
+                vistos.add(y.optString("n"));
+                dp.append(n == 0 ? "Depois: " : "\n").append(y.optString("h")).append("  ").append(y.optString("n"));
+                n++;
+            }
+            v.setTextViewText(R.id.w_depois, dp.toString());
+            v.setViewVisibility(R.id.w_depois, n > 0 ? View.VISIBLE : View.GONE);
         }
         StringBuilder l = new StringBuilder();
         int total = e.optInt("total", 0);
@@ -184,9 +236,8 @@ final class Widgets {
             v.setTextViewText(R.id.w_hora, e.length() == 0 ? "para começar" : "por hoje");
             v.setViewVisibility(R.id.w_tomei, View.GONE);
         } else {
-            boolean atrasado = min(x.optString("h")) < agoraMin();
             v.setTextViewText(R.id.w_nome, x.optString("n"));
-            v.setTextViewText(R.id.w_hora, (atrasado ? "Atrasado · " : "") + x.optString("h"));
+            v.setTextViewText(R.id.w_hora, quando(x.optString("h"), true));
             v.setViewVisibility(R.id.w_tomei, View.VISIBLE);
             v.setOnClickPendingIntent(R.id.w_tomei, abrir(ctx, "tomei:" + x.optString("k")));
         }

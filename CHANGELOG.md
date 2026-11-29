@@ -8,10 +8,17 @@ Widgets na tela inicial.
 
 - **Hoje (4×2):** o próximo remédio, compromisso ou tarefa com horário (ou o que está atrasado), o progresso do dia, a água e os hábitos. Toque para abrir o app.
 - **Atalhos (4×1):** **+ Anotar**, **Falar** (assistente com o microfone), **Colar** (a mensagem copiada do WhatsApp) e **Foco 25**.
-- **Próximo remédio (3×1, dá para diminuir):** nome e horário, com **Tomei**.
+- **Próximo remédio (3×1, dá para diminuir):** nome e horário, com **Feito**.
 - **Água (2×2):** a barra da meta e o botão **+ copo**.
 - Os botões abrem o app e fazem a ação na hora. Os widgets se atualizam sempre que algo muda no app e, sozinhos, a cada 30 minutos; num dia novo, mostram tudo ainda por marcar até o app abrir.
 - Para pôr: segure um espaço vazio da tela inicial › **Widgets** › **TDAH na Vida Real**.
+
+Ajustes:
+
+- **O botão agora é Feito**, no app, nos avisos e nos widgets, porque serve para remédio, água e hábito.
+- **Próximo remédio diz quando:** **Agora · 15:20** (até 1 hora), **Atrasado · 08:00** ou **Hoje às 21:00**.
+- **Hoje mostra o que vem depois:** até 3 próximos itens do dia, sem repetir a água.
+- **Virada do dia:** os widgets se atualizam logo depois da meia-noite e não mostram mais itens que só valiam ontem, como a garrafa do treino.
 
 ## 2.4 — 29 de novembro de 2026
 
