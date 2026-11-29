@@ -2745,7 +2745,7 @@ function scrCompras() {
       <p class="small" style="margin:6px 0 0">Separe por vírgula para pôr vários de uma vez. Também dá para pedir ao assistente: "acabou o café".</p></div>
     <div class="card">${open.length ? open.map(row).join('') : '<p class="hint" style="margin:0">Nada para comprar.</p>'}
       ${open.length ? `<div class="row mt" style="gap:8px"><button class="grow" onclick="A.compraShare()">Mandar a lista</button></div>` : ''}</div>
-    <div class="row" style="gap:8px;margin-bottom:12px"><button class="ghost grow" onclick="A.fotoComida()">${svg('camera', 18)} O que eu como?</button><button class="ghost grow" onclick="A.pasteShared('compras')">Colar lista</button></div>
+    <div class="row" style="gap:8px;margin-bottom:12px"><button class="ghost grow" style="white-space:nowrap;padding:11px 8px;display:flex;align-items:center;justify-content:center;gap:6px" onclick="A.fotoComida()">${svg('camera', 18)} O que eu como?</button><button class="ghost grow" style="white-space:nowrap;padding:11px 8px" onclick="A.pasteShared('compras')">Colar lista</button></div>
     ${done.length ? `<div class="card"><p class="eyebrow" style="margin:0 0 4px">No carrinho (${done.length})</p>${done.map(row).join('')}<button class="ghost mini mt" onclick="A.compraLimpar()">Limpar os comprados</button></div>` : ''}`;
   return ['Compras', open.length ? `${open.length} para comprar` : 'Lista vazia', body];
 }
