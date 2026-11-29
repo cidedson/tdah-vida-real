@@ -2,6 +2,15 @@
 
 Cada push na `main` gera um APK em [Releases](../../releases). O número final da versão é o número do build.
 
+## 2.4 — 29 de novembro de 2026
+
+Menos decisões pequenas na cabeça (ideias do Toqi).
+
+- **Resumo da manhã:** na hora de acordar chega um aviso com o dia inteiro: compromissos, remédios, meta de água, treino, tarefas com prazo, lembretes, hábitos e a lista de compras. No Hoje, até o meio-dia, o card **Resumo da manhã** mostra o mesmo, com **Montar meu dia com a IA**. Liga, desliga e muda o horário em Ajustes.
+- **Lista de compras:** menu ☰ › **Compras**. Escreva vários itens separados por vírgula, marque o que foi para o carrinho e toque em **Mandar a lista** para enviar pelo WhatsApp. O assistente também põe itens na lista (“acabou o café”), e “ovos (12)” não duplica “ovos”.
+- **O que eu como?:** tire uma foto da geladeira ou da despensa. A IA diz o que reconheceu (e o que ficou em dúvida), sugere 3 refeições rápidas dentro das suas metas e põe na lista o que falta. Fica em Compras e nas sugestões do assistente. O assistente também aceita qualquer foto pelo botão da câmera.
+- **Receber do WhatsApp:** em qualquer app, **Compartilhar › TDAH na Vida Real**. Texto vira tarefa, itens de compra, ideia, ou vai para **A IA organiza**, que decide se é tarefa, lembrete, compra ou compromisso. Foto recebida vai para a IA (por exemplo, “O que eu como com isso?”).
+
 ## 2.3 — 27 de novembro de 2026
 
 Hábitos de verdade (ideias do HelloHabit).

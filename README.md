@@ -45,6 +45,11 @@ Sem conta e sem servidor: os dados ficam no celular, e o backup vai para o Googl
     <td align="center"><img src="docs/telas/agua.png" width="230" alt="Água de hoje com a meta pelo peso, plano automático de copos e o aviso do treino"><br><sub><b>Meta de água</b> automática</sub></td>
     <td align="center"><img src="docs/telas/silencioso.png" width="230" alt="Tocar no silencioso com o volume de alarme e o horário de dormir"><br><sub><b>Volume de alarme</b> e horário de dormir</sub></td>
   </tr>
+  <tr>
+    <td align="center"><img src="docs/telas/manha.png" width="230" alt="Card Resumo da manhã com o dia inteiro e o botão Montar meu dia com a IA"><br><sub><b>Resumo da manhã</b></sub></td>
+    <td align="center"><img src="docs/telas/foto-ia.png" width="230" alt="Foto da geladeira no assistente com 3 refeições e itens postos na lista de compras"><br><sub><b>O que eu como?</b> pela foto</sub></td>
+    <td align="center"><img src="docs/telas/recebido.png" width="230" alt="Mensagem recebida do WhatsApp com A IA organiza, Tarefa, Compras e Ideia"><br><sub><b>Receber do WhatsApp</b></sub></td>
+  </tr>
 </table>
 
 ## O que ele faz
@@ -59,6 +64,10 @@ Sem conta e sem servidor: os dados ficam no celular, e o backup vai para o Googl
 | **Horário de dormir** | Da higiene do sono até acordar, nada toca nem vibra: os avisos aparecem quietos. O lembrete que abre a higiene do sono continua tocando. |
 | **Meta de água** | Meta em mL pelo peso e pelo dia a dia, copos espalhados sozinhos entre acordar e a higiene do sono, e garrafa extra no dia de academia. Bateu, ganha pontos. |
 | **Hábitos** | Todo dia ou N vezes por semana, com sequência, lembretes com **Feito** no aviso e calendário do mês com os dias feitos. |
+| **Resumo da manhã** | Na hora de acordar, um aviso com o dia inteiro (agenda, remédios, água, treino, prazos, hábitos e compras) e o card no Hoje com **Montar meu dia com a IA**. |
+| **Lista de compras** | Itens por vírgula, carrinho, **Mandar a lista** pelo WhatsApp; o assistente adiciona o que acabou. |
+| **O que eu como?** | Foto da geladeira: a IA diz o que reconheceu, sugere 3 refeições dentro das suas metas e põe na lista o que falta. |
+| **Receber do WhatsApp** | **Compartilhar › TDAH na Vida Real** em qualquer app: o texto vira tarefa, compra, ideia, ou a IA organiza; a foto vai para a IA. |
 | **Próximo fixo** | Uma notificação fixa, sem som, com o próximo remédio e o passo atual, que só sai quando você conclui. |
 | **Prioridades** | Matriz de Eisenhower: Faz hoje, Agenda, Rápido ou repassa e Solta. Prazo até amanhã sobe para urgente; o que fica 7 dias na Solta vai para "Talvez um dia". Sugere as 3 do dia: uma do Faz hoje, uma da Agenda e uma rápida. |
 | **Tarefa em 3 fases** | **O quê** (pronto quando), **Como** (passos com minutos, material, quando) e **Faz** (os passos ficam travados e o foco mostra só o atual). |
@@ -116,7 +125,8 @@ Por padrão, o assistente não recebe os nomes dos remédios nem os itens do "Co
 
 - **Tudo fica no aparelho**, num banco IndexedDB dentro do app. Não existe cadastro.
 - **Backup no seu Google Drive:** o app grava num arquivo que você escolhe, pelo seletor de arquivos do Android. Nenhum servidor nosso, nenhum login extra.
-- **O que sai do celular:** o backup no seu Drive, o que você manda ao assistente de IA e os compromissos da Agenda da casa, que ficam no seu Google Agenda.
+- **O que sai do celular:** o backup no seu Drive, o que você manda ao assistente de IA (inclusive fotos, reduzidas para 1024 px) e os compromissos da Agenda da casa, que ficam no seu Google Agenda.
+- **Recebido de outro app:** o texto ou a foto que chega pelo Compartilhar fica no celular. Só vai para a IA se você tocar em **A IA organiza** ou numa das opções de foto.
 - **Tarefa compartilhada:** o conteúdo vai dentro do link, depois do `#`, parte que o navegador não envia a nenhum servidor. O site `cidedson.github.io` só faz a ponte para abrir o app.
 - **Aviso de versão nova:** uma vez por dia o app pergunta ao GitHub qual é a última versão. Nenhum dado seu vai junto, e dá para desligar em Ajustes › Sobre o app.
 - **O que nunca sai:** a chave de API.

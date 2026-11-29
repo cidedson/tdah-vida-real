@@ -30,6 +30,18 @@
                 <data android:scheme="https" android:host="cidedson.github.io" android:pathPrefix="/t" />
             </intent-filter>
 
+            <!-- Compartilhar um texto ou uma foto de outro app (ex.: WhatsApp) com o TDAH na Vida Real -->
+            <intent-filter android:label="TDAH na Vida Real">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+            <intent-filter android:label="TDAH na Vida Real">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+
             <!-- Abrir um arquivo de tarefa ou de backup recebido (ex.: pelo WhatsApp) -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

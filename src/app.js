@@ -7,7 +7,7 @@ import { parseCapture, nextOccurrence, repLabel, validRep, guessCat, whenLabel, 
 import { MOODS, moodOf, face, phraseOfDay } from './mood.js';
 import { checkUpdate, cachedUpdate, isNewer, lastChecked, RELEASES_URL } from './update.js';
 
-const VERSION = '2.3 (navegador)';
+const VERSION = '2.4 (navegador)';
 const TUTORIAL_URL = 'https://cidedson.github.io/como-usar/'; // não pode começar com /t: esses links abrem o app (App Links)
 
 // ---------------- Estado ----------------
@@ -22,7 +22,7 @@ const S = {
   drawer: false, prevTab: 'hoje', focus: null, parkOpen: false, medEdit: false,
   catFilter: null, weekPages: {}, whenOpen: {},
   currentVer: null, update: null, updateBusy: false,
-  moodOpen: false, moodPick: null, moreOpen: null, perOpen: {}, daySheet: null,
+  moodOpen: false, moodPick: null, compras: { id: 'compras', items: [] }, chatImg: null, shared: null, photoMode: null, moreOpen: null, perOpen: {}, daySheet: null,
   alarmVol: null, rplay: null, xp: null, search: null, dndPending: false, calMove: null, rAdd: false, waterEdit: false, habEdit: null, habMonth: null,
 };
 
@@ -96,6 +96,7 @@ async function loadAll() {
   S.meds = (await db.all('meds')).sort((a, b) => (a.order || 0) - (b.order || 0));
   S.week = (await db.get('misc', 'week')) || { id: 'week', checks: {}, top3: [{ t: '', s: '', d: false }, { t: '', s: '', d: false }, { t: '', s: '', d: false }], notes: '' };
   S.chat = (await db.get('misc', 'chat')) || { id: 'chat', display: [] };
+  S.compras = (await db.get('misc', 'compras')) || { id: 'compras', items: [] };
   await loadXp();
   await loadPage(todayKey());
   await loadWeekPages();
@@ -311,6 +312,7 @@ async function onDoseAction(actionId, extra) {
     return;
   }
   if (extra && extra.key === 'resumo-semana') { S.tab = 'semana'; S.drawer = false; render(); return; }
+  if (extra && String(extra.key || '').startsWith('manha:')) { if (S.page.id !== todayKey()) await loadPage(todayKey()); S.viewingPast = false; S.tab = 'hoje'; S.drawer = false; render(); window.scrollTo(0, 0); return; }
   if (extra && extra.key && actionId === 'taken') { await markDose(extra.key, extra.day || todayKey(), true); toast('Marcado como tomado'); }
   else if (extra && extra.key && actionId === 'snooze') { await N.snoozeDose(extra, 15); toast('Aviso de novo em 15 min'); }
   if (S.page.id !== todayKey() && !S.viewingPast) await loadPage(todayKey());
@@ -528,6 +530,7 @@ async function syncNotifications() {
   await syncDoses();
   await syncHabits();
   await scheduleWeekNotif();
+  await scheduleMorning();
 }
 
 // ---------------- Componentes ----------------
@@ -576,6 +579,8 @@ const ICONS = {
   dump: '<path d="M4 4h16v12H5.2L4 17.2z"/><path d="M8 9h8M8 12h5"/>',
   cloud: '<path d="M17.5 19a4.5 4.5 0 1 0-1.4-8.8A6 6 0 0 0 4.5 12 3.5 3.5 0 0 0 6 19z"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
+  compras: '<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2.5 3.5h3l2.4 11.2a1.5 1.5 0 0 0 1.5 1.2h8.4a1.5 1.5 0 0 0 1.5-1.2L21 7.5H6.4"/>',
+  camera: '<path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.8l1.4-2h4.6l1.4 2h1.8A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.5"/>',
   up: '<path d="M6 15l6-6 6 6"/>',
   down: '<path d="M6 9l6 6 6-6"/>',
   pin: '<path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/>',
@@ -620,7 +625,7 @@ function drawer() {
     <p class="grp">Dia a dia</p>
     ${item('hoje', 'Hoje')}${item('busca', 'Buscar', '', 'A.openSearch()')}${item('remedios', 'Remédios e água', dz.length ? `${dz.filter(d => tk[d.key]).length}/${dz.length}` : '')}${item('rotinas', 'Rotinas')}${item('assistente', 'Assistente', '', 'A.openAssistant()')}${item('foco', 'Bloco de foco', focusCnt)}
     <p class="grp">Organizar</p>
-    ${item('calendario', 'Calendário')}${item('semana', 'Semana')}${item('tarefas', 'Prioridades', openProj)}${item('ideias', 'Ideias', ideas)}${item('habitos', 'Hábitos')}${item('lembretes', 'Lembretes', remToday ? `${remToday} hoje` : '')}${item('pontos', 'Pontos e recompensas', S.xp && xpOn() ? `nível ${xpLevel()}` : '')}
+    ${item('calendario', 'Calendário')}${item('semana', 'Semana')}${item('tarefas', 'Prioridades', openProj)}${item('ideias', 'Ideias', ideas)}${item('habitos', 'Hábitos')}${item('lembretes', 'Lembretes', remToday ? `${remToday} hoje` : '')}${item('compras', 'Compras', comprasAbertas().length || '')}${item('pontos', 'Pontos e recompensas', S.xp && xpOn() ? `nível ${xpLevel()}` : '')}
     <p class="grp">Juntos e aprender</p>
     ${item('agenda', 'Agenda da casa')}${item('tutorial', 'Como usar (tutorial)', '', 'A.openTutorial()')}${item('guia', 'Guia · 100 estratégias', '', 'A.openGuide()')}${item('kit', 'Meu kit', favs, "A.openKit()")}
     <div class="foot">${item('ajustes', 'Ajustes')}<p class="small" style="margin:6px 14px 0">versão ${h(S.appVersion || VERSION)}</p></div>
@@ -1027,6 +1032,7 @@ function scrHoje() {
   b += backupNudge();
   if (!S.viewingPast) b += updateCard();
   b += agoraCard();
+  b += morningCard();
   if (!S.viewingPast) b += quickActions();
   if (!S.viewingPast && showWeekOnHoje()) b += weekSummaryCard(true);
   if (S.settings.moodOn !== false) b += moodStrip();
@@ -1722,6 +1728,7 @@ function buildContext() {
     const hidden = share ? 0 : S.meds.filter(m => m.kind === 'remedio').length;
     lines.push('Itens de Remédios e água: ' + (items.join('; ') || 'nenhum visível') + (hidden ? ` (+${hidden} remédio(s) com nomes não compartilhados)` : ''));
   }
+  if (comprasAbertas().length) lines.push(`Lista de compras (${comprasAbertas().length}): ${comprasAbertas().slice(0, 30).map(i => i.t).join(', ')}`);
   if (waterGoal()) { const tr = trainingFor(), pl = waterAuto() && waterPlan(); lines.push(`Água hoje: ${fmtL(waterToday())} de ${fmtL(waterGoal())} (meta por peso, ${mlPorKg()} mL/kg${tr ? `, mais ${tr.ml} mL do treino às ${tr.start}` : ''}).${pl ? ' Plano: ' + planLine(pl, tr) : ''}`); }
   const dz = dosesForDay();
   if (dz.length) {
@@ -1812,6 +1819,10 @@ async function execTool(name, input) {
       else { await db.put('projects', t); await syncTopForTask(t); }
       return t.done ? `Último passo feito: ${t.title} concluída.` : `Passo ${input.passo} de ${t.title} ${st.d ? 'feito' : 'desmarcado'}.`;
     }
+    case 'adicionar_compras': {
+      const novos = addCompras(Array.isArray(input.itens) ? input.itens : String(input.itens || '').split(','));
+      return novos.length ? `Na lista de compras: ${novos.map(i => i.t).join(', ')}` : 'Esses itens já estavam na lista de compras';
+    }
     case 'guardar_ideia': {
       const i = { id: uid(), t: input.texto, when: input.quando_rever || '', at: Date.now(), done: false };
       S.ideas.unshift(i); await db.put('ideas', i);
@@ -1849,7 +1860,7 @@ async function execTool(name, input) {
   }
 }
 
-const SUGGEST = [['Planeja meu dia', 0], ['Estou travado', 1], ['Fatia uma tarefa', 2], ['Fecha meu dia', 5], ['Resumo da semana', 6], ['Dia ruim', 3], ['Qual estratégia testar?', 4]];
+const SUGGEST = [['O que eu como?', -1], ['Planeja meu dia', 0], ['Estou travado', 1], ['Fatia uma tarefa', 2], ['Fecha meu dia', 5], ['Resumo da semana', 6], ['Dia ruim', 3], ['Qual estratégia testar?', 4]];
 function scrAssistente() {
   const prov = keyStore.provider();
   const P = PROVIDERS[prov];
@@ -1867,13 +1878,14 @@ function scrAssistente() {
   }
   const msgs = S.chat.display;
   const list = msgs.map(m => m.role === 'user'
-    ? `<div class="bubble me">${md(m.text)}</div>`
+    ? `<div class="bubble me">${m.img ? `<img class="chatimg" src="${m.img}" alt="Foto enviada">` : ''}${md(m.text)}</div>`
     : `<div class="bubble ai">${md(m.text || '…')}${(m.actions || []).length ? `<div class="mt">${m.actions.map(x => `<span class="tag" style="margin:2px 4px 2px 0">✓ ${h(x)}</span>`).join('')}</div>` : ''}${m.err && m === msgs[msgs.length - 1] && !S.sending ? `<div class="mt"><button class="ghost mini" onclick="A.retrySend()">Tentar de novo</button></div>` : ''}</div>`).join('');
   const empty = !msgs.length ? `<div class="card"><p style="margin:0;font-weight:800">Fale ou escreva o que está rolando.</p><p class="hint mt" style="margin-bottom:0">Ele vê sua agenda, a página de hoje, as rotinas, o kit e os lembretes. Pode criar e fatiar tarefas na matriz, marcar passos, montar as 3 do dia, criar lembretes e organizar o seu descarrego.</p></div>` : '';
   const thinking = S.sending ? '<div class="bubble ai"><span class="muted">Pensando…</span></div>' : '';
   const dis = S.sending ? 'disabled' : '';
-  const comp = `<div class="composer"><div class="suggest">${SUGGEST.map(([l, i]) => `<button onclick="A.send(${h(JSON.stringify(QUICK[i]))})" ${dis}>${l}</button>`).join('')}</div>
-    <div class="row"><textarea id="chatInput" rows="1" aria-label="Mensagem" placeholder="Escreva ou toque no microfone" ${dis}></textarea><button class="send" onclick="A.send()" aria-label="Enviar" ${dis}>${svg('send', 20, 2.2)}</button></div>
+  const comp = `<div class="composer"><div class="suggest">${SUGGEST.map(([l, i]) => `<button onclick="${i < 0 ? 'A.fotoComida()' : `A.send(${h(JSON.stringify(QUICK[i]))})`}" ${dis}>${l}</button>`).join('')}</div>
+    ${S.chatImg ? `<div class="row" style="gap:8px;align-items:center;margin-bottom:6px"><img src="${S.chatImg.thumb}" alt="Foto anexada" style="width:52px;height:52px;object-fit:cover;border-radius:10px"><span class="small grow">Foto anexada. Escreva a pergunta ou só envie.</span><button class="icon" onclick="A.chatImgClear()" aria-label="Tirar a foto">×</button></div>` : ''}
+    <div class="row"><button class="send" onclick="A.pickPhoto('anexar')" aria-label="Anexar foto" ${dis}>${svg('camera', 20)}</button><textarea id="chatInput" rows="1" aria-label="Mensagem" placeholder="Escreva aqui" ${dis}></textarea><button class="send" onclick="A.send()" aria-label="Enviar" ${dis}>${svg('send', 20, 2.2)}</button></div>
     <div class="microw"><button class="ghost mini" style="width:118px;white-space:nowrap;font-size:13px;padding:7px 6px" onclick="A.newChat()">Nova conversa</button><button class="micbig" onclick="A.voiceSend()" aria-label="Falar com o assistente" ${dis}>${svg('mic', 28)}</button><span class="small" style="width:118px;text-align:right">Toque e fale</span></div></div>`;
   return { raw: bar + `<main class="chat"><div class="msgs" id="chatList">${empty}${list}${thinking}</div></main>` + comp };
 }
@@ -2078,7 +2090,9 @@ function moodSettingsCard() {
   const s = S.settings;
   return `<div class="card" style="padding-top:6px;padding-bottom:6px"><h2 style="margin-top:10px">Humor e semana</h2>
     <div class="setrow"><div class="lb">Check-in de humor<div class="small" style="font-weight:500">Na tela Hoje, com a frase do dia</div></div>${sw(s.moodOn !== false, 'Check-in de humor', "A.setPrioOpt('moodOn')")}</div>
-    <div class="setrow"><div class="lb">Resumo da semana<div class="small" style="font-weight:500">Domingo às 19h, com aviso</div></div>${sw(s.weekSummary !== false, 'Resumo da semana', "A.setWeekOpt()")}</div></div>`;
+    <div class="setrow"><div class="lb">Resumo da semana<div class="small" style="font-weight:500">Domingo às 19h, com aviso</div></div>${sw(s.weekSummary !== false, 'Resumo da semana', "A.setWeekOpt()")}</div>
+    <div class="setrow"><div class="lb">Resumo da manhã<div class="small" style="font-weight:500">O dia inteiro num aviso, às ${morningAt()}</div></div>${sw(s.morningOn !== false, 'Resumo da manhã', "A.setMorningOn()")}</div>
+    ${s.morningOn !== false ? `<label class="small" style="display:block;margin-top:6px">Horário do resumo<input type="time" value="${h(morningAt())}" onchange="A.setMorningAt(this.value)"></label>` : ''}</div>`;
 }
 const TONES = [['direto', 'Direto'], ['encorajador', 'Encorajador'], ['humor', 'Bem-humorado']];
 
@@ -2702,6 +2716,133 @@ function waterCard() {
     ${S.waterEdit || !g ? waterSettings() : `<button class="linkbtn2" onclick="A.waterEditToggle()">Ajustar peso, dia a dia, copo e treino</button>`}</div>`;
 }
 
+// ----- 2.4: ideias do Toqi — lista de compras, foto para a IA, receber do WhatsApp e resumo da manhã -----
+
+// Lista de compras (fica em misc 'compras').
+const comprasAbertas = () => (S.compras.items || []).filter(i => !i.done);
+// "ovos (12)" e "12 ovos" são o mesmo item que "ovos".
+const compraKey = t => t.toLowerCase().replace(/\(.*?\)/g, '').replace(/^\d+[.,]?\d*\s*(x|un|und|kg|g|l|ml|pct|cx)?\s+/, '').replace(/\s+/g, ' ').trim();
+function addCompras(list) {
+  const open = new Map((S.compras.items || []).filter(i => !i.done).map(i => [compraKey(i.t), i]));
+  const novos = []; let mudou = false;
+  for (const raw of list) {
+    const t = String(raw || '').replace(/^[-•*\s]+/, '').trim(); if (!t) continue;
+    const k = compraKey(t), ja = open.get(k);
+    if (ja) { if (t.length > ja.t.length) { ja.t = t; mudou = true; } continue; }
+    const it = { id: uid(), t, done: false, at: Date.now() };
+    open.set(k, it); novos.push(it);
+  }
+  S.compras.items = [...(S.compras.items || []), ...novos];
+  if (novos.length || mudou) db.put('misc', S.compras);
+  return novos;
+}
+const comprasTexto = () => 'Lista de compras:\n' + comprasAbertas().map(i => `- ${i.t}`).join('\n');
+function scrCompras() {
+  const open = comprasAbertas(), done = (S.compras.items || []).filter(i => i.done);
+  const row = i => `<div class="list-item"><button class="circ ${i.done ? 'on' : ''}" onclick="A.compraToggle('${i.id}')" aria-label="${i.done ? 'Voltar para a lista' : 'Comprado'}: ${h(i.t)}">${i.done ? svg('check', 14, 3) : ''}</button><div class="grow" style="${i.done ? 'text-decoration:line-through;color:var(--muted)' : ''}">${h(i.t)}</div><button class="icon" onclick="A.compraDel('${i.id}')" aria-label="Tirar ${h(i.t)}">×</button></div>`;
+  const body = `<div class="card"><div class="row"><input class="grow" type="text" id="compraInput" placeholder="Ex.: ovos, frango, banana" onkeydown="if(event.key==='Enter')A.compraAdd()"><button onclick="A.compraAdd()" aria-label="Adicionar à lista">+</button></div>
+      <p class="small" style="margin:6px 0 0">Separe por vírgula para pôr vários de uma vez. Também dá para pedir ao assistente: "acabou o café".</p></div>
+    <div class="card">${open.length ? open.map(row).join('') : '<p class="hint" style="margin:0">Nada para comprar.</p>'}
+      ${open.length ? `<div class="row mt" style="gap:8px"><button class="grow" onclick="A.compraShare()">Mandar a lista</button></div>` : ''}</div>
+    <button class="ghost" style="width:100%;margin-bottom:12px" onclick="A.fotoComida()">${svg('camera', 18)} O que eu como? Foto da geladeira</button>
+    ${done.length ? `<div class="card"><p class="eyebrow" style="margin:0 0 4px">No carrinho (${done.length})</p>${done.map(row).join('')}<button class="ghost mini mt" onclick="A.compraLimpar()">Limpar os comprados</button></div>` : ''}`;
+  return ['Compras', open.length ? `${open.length} para comprar` : 'Lista vazia', body];
+}
+
+// Foto para a IA: reduz para no máximo 1024 px antes de mandar.
+const FOTO_COMIDA = 'Esta é uma foto da minha geladeira ou despensa. 1) Liste o que você reconhece com certeza e, separado, o que ficou em dúvida. 2) Sugira 3 refeições práticas, de até 20 minutos, usando principalmente o que tem; priorize proteína e siga as minhas metas de alimentação se estiverem no meu resumo. Para cada uma: tempo e um passo a passo curto. 3) Diga o que falta comprar para essas refeições e ponha na lista de compras. Não invente item que não aparece na foto.';
+function shrinkImage(file, max = 1024) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      const full = c.toDataURL('image/jpeg', 0.8);
+      const t = document.createElement('canvas'), tk = Math.min(1, 160 / Math.max(c.width, c.height));
+      t.width = Math.round(c.width * tk); t.height = Math.round(c.height * tk); t.getContext('2d').drawImage(c, 0, 0, t.width, t.height);
+      URL.revokeObjectURL(url);
+      resolve({ mime: 'image/jpeg', data: full.split(',')[1], thumb: t.toDataURL('image/jpeg', 0.7) });
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Não consegui abrir a foto.')); };
+    img.src = url;
+  });
+}
+function thumbOf(dataB64, mime = 'image/jpeg') {
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => { const t = document.createElement('canvas'), k = Math.min(1, 160 / Math.max(img.width, img.height)); t.width = Math.round(img.width * k); t.height = Math.round(img.height * k); t.getContext('2d').drawImage(img, 0, 0, t.width, t.height); resolve(t.toDataURL('image/jpeg', 0.7)); };
+    img.onerror = () => resolve('');
+    img.src = `data:${mime};base64,${dataB64}`;
+  });
+}
+
+// Recebido de outro app (WhatsApp → Compartilhar → TDAH na Vida Real).
+async function checkShared() {
+  const r = await N.takeShared(); if (!r) return;
+  const txt = [r.assunto, r.texto].filter(Boolean).join('\n').trim();
+  if (!txt && !r.imagem) return;
+  S.shared = { text: txt, image: r.imagem ? { mime: r.mime || 'image/jpeg', data: r.imagem, thumb: await thumbOf(r.imagem, r.mime) } : null };
+  S.drawer = false; S.onb = S.onb || null; render();
+}
+function sharedSheet() {
+  const sh = S.shared; if (!sh) return '';
+  const ai = hasAI();
+  const lines = sh.text ? sh.text.split(/\n+/).map(x => x.trim()).filter(Boolean) : [];
+  const opts = sh.image
+    ? `${ai ? `<button style="width:100%" onclick="A.sharedFoto('comida')">${svg('camera', 18)} O que eu como com isso?</button><button class="ghost mt" style="width:100%" onclick="A.sharedFoto('perguntar')">Perguntar à IA sobre a foto</button>` : '<div class="alert">Para ler a foto, ligue o assistente de IA em Ajustes.</div>'}`
+    : `${ai ? `<button style="width:100%" onclick="A.sharedAI()">${svg('assistente', 18)} A IA organiza</button><p class="small" style="margin:6px 0 10px">Ela decide se vira tarefa, lembrete com data, compra ou compromisso.</p>` : ''}
+      <div class="row" style="gap:8px;flex-wrap:wrap"><button class="ghost grow" onclick="A.sharedTo('tarefa')">Tarefa</button><button class="ghost grow" onclick="A.sharedTo('compras')">Compras${lines.length > 1 ? ` (${lines.length})` : ''}</button><button class="ghost grow" onclick="A.sharedTo('ideia')">Ideia</button></div>`;
+  return `<div class="scrim" style="z-index:32" onclick="A.sharedClose()"></div><div class="sheet" role="dialog" aria-label="Recebido de outro app"><div class="grab"></div>
+    <p class="eyebrow">Recebido</p>
+    ${sh.image && sh.image.thumb ? `<img src="${sh.image.thumb}" alt="Foto recebida" style="max-width:160px;border-radius:12px;display:block;margin:6px 0">` : ''}
+    ${sh.text ? `<div class="quote">${h(sh.text.length > 400 ? sh.text.slice(0, 400) + '…' : sh.text)}</div>` : ''}
+    <div class="mt">${opts}</div>
+    <button class="ghost mini mt" onclick="A.sharedClose()">Fechar</button></div>`;
+}
+
+// Resumo da manhã: o dia inteiro num aviso, na hora de acordar.
+const morningAt = () => S.settings.morningAt || sleepWindow().to;
+function dayDigest(dk = todayKey()) {
+  const parts = [], lines = [];
+  const evs = [...(S.events || []), ...(S.eventsWeek || [])].filter(e => todayKey(new Date(e.start)) === dk).sort((a, b) => a.start - b.start);
+  if (evs.length) { parts.push(`${evs.length} ${evs.length === 1 ? 'compromisso' : 'compromissos'}`); lines.push('Agenda: ' + evs.slice(0, 3).map(e => `${e.allDay ? 'dia todo' : hm(e.start)} ${e.title}`).join(' · ') + (evs.length > 3 ? ` e mais ${evs.length - 3}` : '')); }
+  const doses = dosesForDay(dk), rem = doses.filter(d => d.kind !== 'agua');
+  if (rem.length) { parts.push(`${rem.length} ${rem.length === 1 ? 'remédio' : 'remédios'}`); lines.push(`Remédios: ${rem.length}, o primeiro às ${rem[0].time}.`); }
+  const g = waterGoal(dk); if (g) lines.push(`Água: meta de ${fmtL(g)}.`);
+  const tr = trainingFor(dk); if (tr) { parts.push(`treino às ${tr.start}`); lines.push(`Treino às ${tr.start}: garrafa de ${tr.ml} mL às ${tr.time}.`); }
+  const due = S.projects.filter(t => !t.done && /^\d{4}-\d{2}-\d{2}/.test(t.deadline || '') && t.deadline.slice(0, 10) <= dk);
+  if (due.length) { parts.push(`${due.length} ${due.length === 1 ? 'tarefa com prazo' : 'tarefas com prazo'}`); lines.push('Prazo: ' + due.slice(0, 3).map(t => t.title).join(' · ') + (due.length > 3 ? ` e mais ${due.length - 3}` : '') + '.'); }
+  const rems = S.reminders.filter(r => !r.done && r.at && todayKey(new Date(r.at)) === dk);
+  if (rems.length) lines.push(`Lembretes: ${rems.map(r => `${hm(r.at)} ${r.title}`).slice(0, 3).join(' · ')}.`);
+  const habs = S.habits.filter(hb => !hb.days[dk] && (hb.goal >= 7 || habWeekCount(hb, dk) < hb.goal));
+  if (habs.length) lines.push(`Hábitos: ${habs.map(hb => hb.t).join(', ')}.`);
+  const nc = comprasAbertas().length; if (nc) lines.push(`Compras: ${nc} ${nc === 1 ? 'item' : 'itens'} na lista.`);
+  const title = parts.length ? `Seu dia: ${parts.join(', ')}` : 'Seu dia está livre';
+  return { title, lines, body: lines.join('\n') || 'Nada marcado. Escolha as 3 prioridades do dia.' };
+}
+async function scheduleMorning() {
+  if (!N.isNative()) return;
+  const keys = [0, 1].map(i => { const d = new Date(); d.setDate(d.getDate() + i); return todayKey(d); });
+  for (const dk of keys) {
+    if (S.settings.morningOn === false) { await N.cancelOnce('manha:' + dk); continue; }
+    const at = atTime(keyToDate(dk), morningAt());
+    if (at.getTime() <= Date.now()) continue;
+    const dg = dayDigest(dk);
+    await N.scheduleOnce('manha:' + dk, dg.title, dg.body, at, false, { largeBody: dg.body });
+  }
+}
+function morningCard() {
+  const s = S.settings, today = todayKey(), now = new Date();
+  if (s.morningOn === false || s.morningSeen === today || S.viewingPast) return '';
+  const m = now.getHours() * 60 + now.getMinutes(), from = hmMin(morningAt());
+  if (m < from || m >= 12 * 60) return '';
+  const dg = dayDigest(today);
+  return `<div class="card" id="morningCard"><div class="row" style="align-items:flex-start"><div class="grow"><p class="eyebrow" style="margin:0">Resumo da manhã</p><p style="margin:4px 0 0;font-weight:800;font-size:17px">${h(dg.title)}</p></div><button class="icon" onclick="A.morningDismiss()" aria-label="Fechar o resumo da manhã">×</button></div>
+    ${dg.lines.length ? `<ul class="small" style="margin:8px 0 0;padding-left:18px">${dg.lines.map(l => `<li>${h(l)}</li>`).join('')}</ul>` : ''}
+    ${hasAI() ? `<button class="ghost mt" style="width:100%" onclick="A.morningAI()">${svg('assistente', 16)} Montar meu dia com a IA</button>` : ''}</div>`;
+}
+
 // ----- Pontos, nível, sequência e recompensas -----
 const XP_RULES = [['Dia perfeito: prioridades e remédios do dia feitos', 20], ['Meta de água batida', 10], ['Meta da semana de um hábito', 10], ['Tarefa concluída (+1 a cada 3 dias parada, até +10)', 10], ['Bloco de foco', 10], ['Rotina concluída (mínima: 5)', 10], ['Prioridade do dia feita', 5], ['Passo de tarefa', 2], ['Hábito feito', 3], ['Remédio ou água marcado', 2], ['Item do Feito hoje ou do Meu dia', 2], ['Item do Corpo em dia', 1], ['Humor do dia', 1]];
 const DEFAULT_REWARDS = [['Um episódio de série', 40], ['Café ou doce especial', 60], ['Uma hora de jogo sem culpa', 100]];
@@ -2880,7 +3021,7 @@ function aiNudge() {
 
 const SCREENS = {
   hoje: scrHoje, remedios: scrRemedios, rotinas: scrRotinas, assistente: scrAssistente, guia: scrGuia, ajustes: scrAjustes, foco: scrFoco,
-  semana: scrSemana, tarefas: scrTarefas, ideias: scrIdeias, habitos: scrHabitos, lembretes: scrLembretes, agenda: scrAgenda,
+  compras: scrCompras, semana: scrSemana, tarefas: scrTarefas, ideias: scrIdeias, habitos: scrHabitos, lembretes: scrLembretes, agenda: scrAgenda,
   rotina: scrRotinaPlay, pontos: scrPontos, busca: scrBusca, calendario: scrCalendario,
 };
 let lastBars = null;
@@ -2908,7 +3049,7 @@ function render() {
   const out = (SCREENS[S.tab] || scrHoje)();
   if (out.raw) {
     document.body.className = S.tab === 'foco' || S.tab === 'rotina' ? 'focus-bg' : 'nonav';
-    app.innerHTML = out.raw + drawer() + incomingSheet();
+    app.innerHTML = out.raw + drawer() + incomingSheet() + sharedSheet();
     return;
   }
   const [title, sub, body, opt = {}] = out;
@@ -2916,7 +3057,7 @@ function render() {
     ? `<button class="iconbtn" onclick="${opt.back}" aria-label="Voltar">${svg('back')}</button>`
     : `<button class="iconbtn" onclick="A.menu(true)" aria-label="Abrir menu">${svg('menu', 24)}</button>`;
   document.body.className = opt.noNav ? 'nonav' : '';
-  app.innerHTML = `<header class="appbar">${lead}<div class="ttl"><h1>${title}</h1>${sub ? `<div class="sub">${sub}</div>` : ''}</div>${opt.right || ''}</header><main>${body}</main>${opt.noNav ? '' : nav()}${drawer()}${newTaskSheet()}${incomingSheet()}`;
+  app.innerHTML = `<header class="appbar">${lead}<div class="ttl"><h1>${title}</h1>${sub ? `<div class="sub">${sub}</div>` : ''}</div>${opt.right || ''}</header><main>${body}</main>${opt.noNav ? '' : nav()}${drawer()}${newTaskSheet()}${incomingSheet()}${sharedSheet()}`;
 }
 
 // ---------------- Ações ----------------
@@ -3814,6 +3955,77 @@ const A = {
     catch (e) { toast('Não consegui listar: ' + (e.message || e)); }
   },
   toggleShareBody() { S.settings.shareBody = !S.settings.shareBody; persist('settings', S.settings, true); render(); },
+  // Compras
+  async compraAdd() {
+    const el = document.getElementById('compraInput'), v = el && el.value.trim(); if (!v) return;
+    const novos = addCompras(v.split(/[,;\n]+/)); el.value = '';
+    await db.put('misc', S.compras); render();
+    const i = document.getElementById('compraInput'); if (i) i.focus();
+    if (!novos.length) toast('Já estava na lista');
+  },
+  async compraToggle(id) { const it = S.compras.items.find(x => x.id === id); if (!it) return; it.done = !it.done; it.doneAt = it.done ? Date.now() : null; await db.put('misc', S.compras); render(); },
+  async compraDel(id) { S.compras.items = S.compras.items.filter(x => x.id !== id); await db.put('misc', S.compras); render(); },
+  async compraLimpar() { S.compras.items = S.compras.items.filter(x => !x.done); await db.put('misc', S.compras); render(); toast('Comprados tirados da lista'); },
+  async compraShare() {
+    if (!comprasAbertas().length) return;
+    try { const r = await N.shareText(comprasTexto(), { title: 'Lista de compras', dialogTitle: 'Mandar a lista para' }); if (r === 'copied') toast('Lista copiada'); }
+    catch (e) { if (e.message !== 'cancel') toast('Não consegui compartilhar'); }
+  },
+  // Foto para a IA
+  fotoComida() {
+    if (!hasAI()) { S.tab = 'ajustes'; render(); return toast('Para ler a foto, ligue o assistente de IA'); }
+    A.pickPhoto('comida');
+  },
+  pickPhoto(mode) {
+    S.photoMode = mode;
+    let fi = document.getElementById('photoInput');
+    if (!fi) {
+      fi = document.createElement('input'); fi.type = 'file'; fi.accept = 'image/*'; fi.id = 'photoInput'; fi.style.display = 'none';
+      fi.addEventListener('change', e => A.onPhoto(e.target.files && e.target.files[0]));
+      document.body.appendChild(fi);
+    }
+    if (mode === 'comida') fi.setAttribute('capture', 'environment'); else fi.removeAttribute('capture');
+    fi.value = ''; fi.click();
+  },
+  async onPhoto(file) {
+    if (!file) return;
+    try { S.chatImg = await shrinkImage(file); } catch (e) { return toast(e.message || 'Não consegui abrir a foto'); }
+    S.tab = 'assistente'; S.drawer = false;
+    if (S.photoMode === 'comida') return A.send('O que eu como? (foto da geladeira)', { ai: FOTO_COMIDA });
+    render();
+  },
+  chatImgClear() { S.chatImg = null; render(); },
+  // Recebido de outro app
+  sharedClose() { S.shared = null; render(); },
+  async sharedTo(kind) {
+    const sh = S.shared; if (!sh) return; S.shared = null;
+    const txt = sh.text || '', lines = txt.split(/\n+/).map(x => x.trim()).filter(Boolean);
+    if (kind === 'compras') {
+      const novos = addCompras(lines.length > 1 ? lines : txt.split(/[,;]+/));
+      await db.put('misc', S.compras); S.tab = 'compras'; render();
+      return toast(novos.length ? `${novos.length} ${novos.length === 1 ? 'item' : 'itens'} na lista de compras` : 'Já estava na lista');
+    }
+    if (kind === 'ideia') {
+      const i = { id: uid(), t: txt.slice(0, 500), when: '', done: false };
+      S.ideas.unshift(i); await db.put('ideas', i); S.tab = 'ideias'; render(); return toast('Guardado em Ideias');
+    }
+    A.newTask(); S.newTask.title = (lines[0] || txt).slice(0, 200); render();
+  },
+  sharedAI() {
+    const sh = S.shared; if (!sh) return; S.shared = null; S.tab = 'assistente';
+    A.send(`Recebido: «${sh.text.length > 160 ? sh.text.slice(0, 160) + '…' : sh.text}»`, { ai: `Recebi esta mensagem compartilhada de outro app (provavelmente o WhatsApp):\n«${sh.text}»\nTransforme no que fizer sentido usando as ferramentas: tarefa (com prazo se tiver data), lembrete com data e hora, itens na lista de compras ou compromisso na agenda da casa. Se não ficar claro o que fazer, pergunte em uma linha.` });
+  },
+  sharedFoto(mode) {
+    const sh = S.shared; if (!sh || !sh.image) return; S.shared = null;
+    S.chatImg = sh.image; S.tab = 'assistente';
+    if (mode === 'comida') return A.send('O que eu como? (foto recebida)', { ai: FOTO_COMIDA });
+    render(); setTimeout(() => { const el = document.getElementById('chatInput'); if (el) el.focus(); }, 60);
+  },
+  // Resumo da manhã
+  async morningDismiss() { S.settings.morningSeen = todayKey(); await db.put('settings', S.settings); render(); },
+  async morningAI() { S.settings.morningSeen = todayKey(); await db.put('settings', S.settings); S.tab = 'assistente'; A.send(QUICK[0]); },
+  async setMorningOn() { S.settings.morningOn = S.settings.morningOn === false; await db.put('settings', S.settings); render(); await scheduleMorning(); },
+  async setMorningAt(v) { if (!/^\d{2}:\d{2}$/.test(v || '')) return; S.settings.morningAt = v; await db.put('settings', S.settings); render(); await scheduleMorning(); toast(`Resumo da manhã às ${v}`); },
   async newChat() { S.chat = { id: 'chat', display: [] }; await db.put('misc', S.chat); render(); },
   retrySend() {
     const d = S.chat.display, m = d[d.length - 1];
@@ -3822,21 +4034,24 @@ const A = {
     if (d.length && d[d.length - 1].role === 'user' && d[d.length - 1].text === m.retry) d.pop();
     A.send(m.retry);
   },
-  async send(preset) {
+  async send(preset, opts = {}) {
     if (S.sending) return;
     const el = document.getElementById('chatInput');
-    const text = (preset || (el && el.value) || '').trim();
+    const img = S.chatImg;
+    const text = (preset || (el && el.value) || '').trim() || (img ? 'O que você vê nesta foto?' : '');
     if (!text) return;
-    S.chat.display.push({ role: 'user', text });
+    const msg = { role: 'user', text, ...(opts.ai ? { ai: opts.ai } : {}), ...(img ? { img: img.thumb } : {}) };
+    S.chat.display.push(msg); S.chatImg = null;
     S.sending = true; render(); window.scrollTo(0, document.body.scrollHeight);
     try {
       // Mensagens de erro não vão para a IA; mensagens seguidas da mesma pessoa viram uma só.
       const hist = [];
       for (const m of S.chat.display.slice(-20)) {
         if (m.err) continue;
-        const last = hist[hist.length - 1];
-        if (last && last.role === m.role) last.content += '\n\n' + (m.text || '…');
-        else hist.push({ role: m.role, content: m.text || '…' });
+        const last = hist[hist.length - 1], body = m.ai || m.text || '…';
+        if (last && last.role === m.role) last.content += '\n\n' + body;
+        else hist.push({ role: m.role, content: body });
+        if (m === msg && img) hist[hist.length - 1].image = { mime: img.mime, data: img.data }; // só a foto desta mensagem vai junto
       }
       while (hist.length && hist[0].role !== 'user') hist.shift();
       const { text: reply, actions } = await runAgent({ provider: keyStore.provider(), apiKey: keyStore.get(), model: keyStore.model(), system: buildSystem(buildContext()), history: hist, execTool });
@@ -3890,7 +4105,7 @@ const A = {
   },
 };
 window.A = A;
-window.__tdah = { setVer: v => { S.currentVer = v; S.update = cachedUpdate(); }, checkUpdate: maybeCheckUpdate, S, xpTotal, xpLevel, xpStreak, xpCoins, stepMins, discPath, calItems, ageBonus, perfectDay, waterGoal, waterToday, sleepWindow, waterPlan, trainingFor, habStreak, habWeekCount, habNorm, syncHabits, habitPlan, pageHasContent, pastSummary, dosePlan, doseNotifList: N.doseNotifList, setLoud: N.setLoud, carryPlan, dosesForDay, pinnedPlan, handleIncomingData, handleIncomingUri, taskPayload, taskShareText, shareLink }; // para testes
+window.__tdah = { setVer: v => { S.currentVer = v; S.update = cachedUpdate(); }, checkUpdate: maybeCheckUpdate, S, xpTotal, xpLevel, xpStreak, xpCoins, stepMins, discPath, calItems, ageBonus, perfectDay, waterGoal, waterToday, sleepWindow, waterPlan, trainingFor, habStreak, habWeekCount, habNorm, syncHabits, habitPlan, pageHasContent, pastSummary, dayDigest, addCompras, comprasTexto, dosePlan, doseNotifList: N.doseNotifList, setLoud: N.setLoud, carryPlan, dosesForDay, pinnedPlan, handleIncomingData, handleIncomingUri, taskPayload, taskShareText, shareLink }; // para testes
 
 // ---------------- Início ----------------
 async function start() {
@@ -3920,6 +4135,7 @@ async function start() {
     if (S.calPerm === 'granted') await loadEvents();
     await syncNotifications();
     render();
+    checkShared();
     maybeCheckUpdate();
   }
   // Botão voltar: fecha telas internas antes de sair
@@ -3941,11 +4157,12 @@ async function start() {
   document.addEventListener('visibilitychange', async () => {
     if (document.visibilityState !== 'visible') { maybeAutoBackup(); updatePinned(true); return; }
     N.stopAlarm(); // abriu o app: o alarme já cumpriu o papel
+    checkShared();
     N.pinnedVisible().then(v => { if (!v) updatePinned(true); });
     if (!S.viewingPast && S.page.id !== todayKey()) await loadPage(todayKey());
     S.pastList = null; S._pastLoading = false; // a lista de páginas anteriores se refaz
     if (S.calPerm === 'granted') await loadEvents();
-    if (N.isNative()) { S.exact = await N.exactAlarmStatus(); later('dosesync', syncDoses, 500); later('habsync', syncHabits, 900); later('update', maybeCheckUpdate, 3000); }
+    if (N.isNative()) { S.exact = await N.exactAlarmStatus(); later('dosesync', syncDoses, 500); later('habsync', syncHabits, 900); later('manha', scheduleMorning, 1400); later('update', maybeCheckUpdate, 3000); }
     if (S.focus && S.focus.phase === 'run') focusTick();
     if (S.rplay && S.rplay.phase === 'run') rpTick();
     if (S.tab === 'ajustes') refreshAlarmVol();

@@ -114,7 +114,7 @@ export async function syncRoutineReminders(routines) {
 
 // Lembrete pontual (data e hora). Retorna true se agendou.
 // loudable: lembretes, tarefas e rotinas podem tocar no silencioso; avisos do app (versão nova, resumo) não.
-export async function scheduleOnce(key, title, body, at, loudable = true) {
+export async function scheduleOnce(key, title, body, at, loudable = true, more = {}) {
   if (!isNative()) return false;
   const ok = await notificationsAllowed(false);
   if (!ok || !(at instanceof Date) || isNaN(at) || at.getTime() <= Date.now()) return false;
@@ -122,7 +122,7 @@ export async function scheduleOnce(key, title, body, at, loudable = true) {
   await LocalNotifications.cancel({ notifications: [{ id }] }).catch(() => {});
   await toqueCancel([id]);
   const night = loudable && quietAt(at);
-  await LocalNotifications.schedule({ notifications: [{ id, title, body, schedule: { at, allowWhileIdle: true }, channelId: night ? 'noite' : remChannel(loudable), extra: { kind: 'once', key } }] });
+  await LocalNotifications.schedule({ notifications: [{ id, title, body, ...more, schedule: { at, allowWhileIdle: true }, channelId: night ? 'noite' : remChannel(loudable), extra: { kind: 'once', key } }] });
   if (loudable && LOUD.rem && !night) await toque({ id, rep: 'uma', at });
   return true;
 }
@@ -201,6 +201,11 @@ export async function syncHabitNotifications(items) {
   if (LOUD.rem) for (const n of list) if (!quietAt(n.schedule.at)) await toque({ id: n.id, rep: 'uma', at: n.schedule.at });
   lsSet('hab_notif_ids', list.map(n => n.id));
   return list.length;
+}
+// Texto ou foto que chegou pelo Compartilhar de outro app (WhatsApp etc.). Devolve null se não tem nada.
+export async function takeShared() {
+  if (!isNative()) return null;
+  try { const r = await Alerta.compartilhado(); return r && (r.texto || r.imagem) ? r : null; } catch (e) { return null; }
 }
 // Para o alarme que está tocando (abriu o app, tocou em Tomei).
 export async function stopAlarm() {

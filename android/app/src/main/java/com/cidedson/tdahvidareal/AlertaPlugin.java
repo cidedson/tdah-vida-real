@@ -273,6 +273,12 @@ public class AlertaPlugin extends Plugin {
         }
     }
 
+    /** Texto ou foto recebidos pelo Compartilhar de outro app: { texto, assunto, imagem (base64), mime }, ou vazio. */
+    @PluginMethod
+    public void compartilhado(PluginCall call) {
+        call.resolve(Compartilhado.pegar());
+    }
+
     /** Para o alarme que está tocando (o app abriu ou a pessoa tocou em Tomei). */
     @PluginMethod
     public void pararToque(PluginCall call) {

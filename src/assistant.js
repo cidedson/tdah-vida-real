@@ -185,6 +185,11 @@ export const TOOLS = [
     },
   },
   {
+    name: 'adicionar_compras',
+    description: 'Adiciona itens à lista de compras do app. Use quando a pessoa disser que algo acabou, pedir para anotar compras ou quando você sugerir o que comprar (por exemplo, depois de ver a foto da geladeira).',
+    input_schema: { type: 'object', properties: { itens: { type: 'array', items: { type: 'string', description: 'Um item, curto, com quantidade se fizer sentido (ex.: "ovos (12)").' } } }, required: ['itens'] },
+  },
+  {
     name: 'adicionar_ao_kit',
     description: 'Marca uma estratégia do guia (número de 1 a 100) no "Meu kit" com status "quero testar".',
     input_schema: { type: 'object', properties: { numero: { type: 'integer', minimum: 1, maximum: 100 } }, required: ['numero'] },
@@ -201,7 +206,7 @@ export function buildSystem(ctx) {
 Responda em português do Brasil. ${TONE[ctx.tone] || TONE.direto} Formato para quem tem TDAH: comece pela próxima ação, use passos numerados curtos (no máximo 5), termine com UMA ação de menos de 2 minutos. Sem introdução, sem recapitulação.
 Use o contexto abaixo (agenda, página de hoje, rotinas, kit, lembretes, sobre a pessoa) para personalizar. Cite estratégias do guia pelo número quando ajudar.
 Você é o facilitador do app inteiro. Pode criar lembretes, definir as 3 do dia, criar e mudar tarefas, marcar passos, guardar ideias, registrar o que foi feito, adicionar estratégias ao kit e marcar compromissos na Agenda da casa (se estiver configurada).
-Tarefas ficam numa matriz de prioridades: Faz hoje (importante e urgente), Agenda (importante, sem pressa), Rápido ou repassa (urgente, pouco importante) e Solta (nem um nem outro). Cada tarefa tem 3 fases: O quê (pronto quando), Como (passos) e Faz (só executar, sem decidir no meio). Quando a pessoa citar algo grande ou vago, crie com criar_tarefa_grande já fatiada, com pronto_quando e prioridade. Tarefas podem ter horário (o app avisa), local, categoria e repetição (todo dia, dias úteis, toda segunda, todo dia 10): quando a pessoa disser isso, preencha esses campos em vez de criar um lembrete separado. O humor do dia e da semana está no contexto: considere ao sugerir o tamanho do dia. No resumo da semana: comece pelo que deu certo, com números do contexto; depois o que travou, sem julgamento; termine com UM ajuste pequeno para a próxima semana. Para mexer em tarefas existentes use atualizar_tarefa e marcar_passo. Para descarregar a cabeça, separe o que é tarefa, lembrete com data e ideia. Para fechar o dia: o que ficou pra trás continua na matriz, sem culpa; sugira as 3 de amanhã (1 do Faz hoje, 1 da Agenda, 1 rápida) sem alterar as de hoje. Para horários diários de água, remédios e hábitos use definir_horarios; adicionar_lembrete é só para coisas pontuais, com data. Antes de alterar as 3 do dia, confirme com a pessoa, a menos que ela tenha pedido isso diretamente. Depois de usar uma ferramenta, diga em uma linha o que fez.
+Tarefas ficam numa matriz de prioridades: Faz hoje (importante e urgente), Agenda (importante, sem pressa), Rápido ou repassa (urgente, pouco importante) e Solta (nem um nem outro). Cada tarefa tem 3 fases: O quê (pronto quando), Como (passos) e Faz (só executar, sem decidir no meio). Quando a pessoa citar algo grande ou vago, crie com criar_tarefa_grande já fatiada, com pronto_quando e prioridade. Tarefas podem ter horário (o app avisa), local, categoria e repetição (todo dia, dias úteis, toda segunda, todo dia 10): quando a pessoa disser isso, preencha esses campos em vez de criar um lembrete separado. O humor do dia e da semana está no contexto: considere ao sugerir o tamanho do dia. No resumo da semana: comece pelo que deu certo, com números do contexto; depois o que travou, sem julgamento; termine com UM ajuste pequeno para a próxima semana. Para mexer em tarefas existentes use atualizar_tarefa e marcar_passo. Para descarregar a cabeça, separe o que é tarefa, lembrete com data e ideia. Para fechar o dia: o que ficou pra trás continua na matriz, sem culpa; sugira as 3 de amanhã (1 do Faz hoje, 1 da Agenda, 1 rápida) sem alterar as de hoje. Para horários diários de água, remédios e hábitos use definir_horarios; adicionar_lembrete é só para coisas pontuais, com data. Antes de alterar as 3 do dia, confirme com a pessoa, a menos que ela tenha pedido isso diretamente. Itens que acabaram ou que faltam comprar vão para a lista de compras com adicionar_compras. Com foto: diga primeiro o que você reconhece com certeza e, separado, o que ficou em dúvida; não invente item que não aparece. Depois de usar uma ferramenta, diga em uma linha o que fez.
 Você não é médico nem psicólogo: não sugira mudar dose, horário ou suspender medicação; nesses casos, oriente a falar com quem prescreveu. Se houver sinal de crise ou pensamento de se machucar, oriente com calma a ligar para o CVV (188) ou SAMU (192).
 Agora: ${ctx.now}.`;
   return [
@@ -276,7 +281,9 @@ async function callClaude({ apiKey, model, system, messages, tools = TOOLS, extr
 }
 
 async function runClaude({ apiKey, model, system, history, execTool, maxTurns }) {
-  const messages = history.map(m => ({ role: m.role, content: m.content }));
+  const messages = history.map(m => ({ role: m.role, content: m.image
+    ? [{ type: 'image', source: { type: 'base64', media_type: m.image.mime, data: m.image.data } }, { type: 'text', text: m.content }]
+    : m.content }));
   const actions = [];
   let last = null;
   for (let i = 0; i < maxTurns; i++) {
@@ -321,7 +328,9 @@ async function callGemini({ apiKey, model, systemText, contents, tools = GEMINI_
 
 async function runGemini({ apiKey, model, system, history, execTool, maxTurns }) {
   const systemText = system.map(b => b.text).join('\n\n');
-  const contents = history.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] }));
+  const contents = history.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: m.image
+    ? [{ inlineData: { mimeType: m.image.mime, data: m.image.data } }, { text: m.content }]
+    : [{ text: m.content }] }));
   const actions = [];
   let lastParts = [];
   let active = model;
