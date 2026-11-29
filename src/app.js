@@ -1377,6 +1377,7 @@ function newTaskSheet() {
     inner = `<div id="ntPreview" class="cchips" ${pre ? '' : 'style="display:none"'}>${pre}</div>${cats().length ? `<div id="ntCats" class="pills catbar" style="margin:10px -2px 0">${ntCatPills(n)}</div>` : ''}
       ${n.error ? `<div class="alert mt">${h(n.error)}</div><button class="ghost mt" style="width:100%" onclick="A.ntPlain()">Adicionar sem a IA</button>` : ''}
       <div class="row mt"><button class="ghost grow" onclick="A.ntClose()">Cancelar</button><button class="grow" onclick="A.ntSubmit()">${hasAI() && S.settings.autoSlice !== false ? 'Adicionar e fatiar' : 'Adicionar'}</button></div>
+      <button class="linkbtn2" onclick="A.pasteShared()">Colar mensagem copiada (WhatsApp)</button>
       <p class="small mt" style="margin-bottom:0">Escreva do seu jeito: "dentista sexta 15h no centro", "pagar a luz todo dia 10". O app pega a data, a hora, o local e a repetição.${hasAI() && S.settings.autoSlice !== false ? ' A IA ainda fatia em passos pequenos. Nada é salvo sem você aceitar.' : ''}</p>`;
   }
   return `<div class="scrim" style="z-index:32" onclick="A.ntClose()"></div><div class="sheet" role="dialog" aria-label="Nova tarefa"><div class="grab"></div>
@@ -2744,7 +2745,7 @@ function scrCompras() {
       <p class="small" style="margin:6px 0 0">Separe por vírgula para pôr vários de uma vez. Também dá para pedir ao assistente: "acabou o café".</p></div>
     <div class="card">${open.length ? open.map(row).join('') : '<p class="hint" style="margin:0">Nada para comprar.</p>'}
       ${open.length ? `<div class="row mt" style="gap:8px"><button class="grow" onclick="A.compraShare()">Mandar a lista</button></div>` : ''}</div>
-    <button class="ghost" style="width:100%;margin-bottom:12px" onclick="A.fotoComida()">${svg('camera', 18)} O que eu como? Foto da geladeira</button>
+    <div class="row" style="gap:8px;margin-bottom:12px"><button class="ghost grow" onclick="A.fotoComida()">${svg('camera', 18)} O que eu como?</button><button class="ghost grow" onclick="A.pasteShared('compras')">Colar lista</button></div>
     ${done.length ? `<div class="card"><p class="eyebrow" style="margin:0 0 4px">No carrinho (${done.length})</p>${done.map(row).join('')}<button class="ghost mini mt" onclick="A.compraLimpar()">Limpar os comprados</button></div>` : ''}`;
   return ['Compras', open.length ? `${open.length} para comprar` : 'Lista vazia', body];
 }
@@ -3997,6 +3998,15 @@ const A = {
   chatImgClear() { S.chatImg = null; render(); },
   // Recebido de outro app
   sharedClose() { S.shared = null; render(); },
+  // WhatsApp não compartilha texto com outros apps: a pessoa copia a mensagem e cola aqui.
+  async pasteShared(dest) {
+    const txt = (await N.readClipboard() || '').trim();
+    if (!txt) return toast('Nada copiado. No WhatsApp: segure a mensagem › Copiar, e volte aqui.', 4500);
+    S.newTask = null; S.drawer = false;
+    S.shared = { text: txt, image: null };
+    if (dest === 'compras') return A.sharedTo('compras');
+    render();
+  },
   async sharedTo(kind) {
     const sh = S.shared; if (!sh) return; S.shared = null;
     const txt = sh.text || '', lines = txt.split(/\n+/).map(x => x.trim()).filter(Boolean);

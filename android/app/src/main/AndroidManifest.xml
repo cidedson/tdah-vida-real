@@ -42,6 +42,13 @@
                 <data android:mimeType="image/*" />
             </intent-filter>
 
+            <!-- Ao selecionar um texto em outro app, "Mandar para o TDAH" aparece no menu da seleção -->
+            <intent-filter android:label="Mandar para o TDAH">
+                <action android:name="android.intent.action.PROCESS_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+
             <!-- Abrir um arquivo de tarefa ou de backup recebido (ex.: pelo WhatsApp) -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

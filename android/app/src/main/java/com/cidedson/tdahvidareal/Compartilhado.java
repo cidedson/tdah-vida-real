@@ -23,7 +23,15 @@ final class Compartilhado {
     private Compartilhado() {}
 
     static synchronized void guardar(Context ctx, Intent it) {
-        if (it == null || !Intent.ACTION_SEND.equals(it.getAction())) return;
+        if (it == null) return;
+        // Texto selecionado em outro app (menu que aparece ao selecionar: Chrome, Gmail...).
+        if (Intent.ACTION_PROCESS_TEXT.equals(it.getAction())) {
+            CharSequence sel = it.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT);
+            if (sel != null && sel.length() > 0) { JSObject r = new JSObject(); r.put("texto", sel.toString()); pendente = r; }
+            it.setAction(Intent.ACTION_MAIN);
+            return;
+        }
+        if (!Intent.ACTION_SEND.equals(it.getAction())) return;
         // Reaberto pela lista de recentes: o Android entrega o mesmo pedido de novo. Ignora.
         if ((it.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return;
         JSObject r = new JSObject();

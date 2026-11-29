@@ -207,6 +207,11 @@ export async function takeShared() {
   if (!isNative()) return null;
   try { const r = await Alerta.compartilhado(); return r && (r.texto || r.imagem) ? r : null; } catch (e) { return null; }
 }
+// O que a pessoa copiou (ex.: "Copiar" numa mensagem do WhatsApp).
+export async function readClipboard() {
+  if (isNative()) { try { const r = await Alerta.lerAreaTransferencia(); return (r && r.texto) || ''; } catch (e) { return ''; } }
+  try { return await navigator.clipboard.readText(); } catch (e) { return ''; }
+}
 // Para o alarme que está tocando (abriu o app, tocou em Tomei).
 export async function stopAlarm() {
   if (!isNative()) return;

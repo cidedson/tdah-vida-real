@@ -273,6 +273,20 @@ public class AlertaPlugin extends Plugin {
         }
     }
 
+    /** Texto da área de transferência (o que a pessoa copiou no WhatsApp, por exemplo): { texto }. */
+    @PluginMethod
+    public void lerAreaTransferencia(PluginCall call) {
+        JSObject r = new JSObject();
+        try {
+            android.content.ClipboardManager cm = (android.content.ClipboardManager) getContext().getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm != null && cm.hasPrimaryClip() && cm.getPrimaryClip() != null && cm.getPrimaryClip().getItemCount() > 0) {
+                CharSequence t = cm.getPrimaryClip().getItemAt(0).coerceToText(getContext());
+                if (t != null) r.put("texto", t.toString());
+            }
+        } catch (Exception e) { /* sem acesso */ }
+        call.resolve(r);
+    }
+
     /** Texto ou foto recebidos pelo Compartilhar de outro app: { texto, assunto, imagem (base64), mime }, ou vazio. */
     @PluginMethod
     public void compartilhado(PluginCall call) {

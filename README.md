@@ -67,7 +67,7 @@ Sem conta e sem servidor: os dados ficam no celular, e o backup vai para o Googl
 | **Resumo da manhã** | Na hora de acordar, um aviso com o dia inteiro (agenda, remédios, água, treino, prazos, hábitos e compras) e o card no Hoje com **Montar meu dia com a IA**. |
 | **Lista de compras** | Itens por vírgula, carrinho, **Mandar a lista** pelo WhatsApp; o assistente adiciona o que acabou. |
 | **O que eu como?** | Foto da geladeira: a IA diz o que reconheceu, sugere 3 refeições dentro das suas metas e põe na lista o que falta. |
-| **Receber do WhatsApp** | **Compartilhar › TDAH na Vida Real** em qualquer app: o texto vira tarefa, compra, ideia, ou a IA organiza; a foto vai para a IA. |
+| **Receber do WhatsApp** | Copie a mensagem no WhatsApp e toque em **Colar mensagem copiada**: o texto vira tarefa, compra, ideia, ou a IA organiza. Fotos vão por **Compartilhar**, e texto selecionado em outros apps por **Mandar para o TDAH**. |
 | **Próximo fixo** | Uma notificação fixa, sem som, com o próximo remédio e o passo atual, que só sai quando você conclui. |
 | **Prioridades** | Matriz de Eisenhower: Faz hoje, Agenda, Rápido ou repassa e Solta. Prazo até amanhã sobe para urgente; o que fica 7 dias na Solta vai para "Talvez um dia". Sugere as 3 do dia: uma do Faz hoje, uma da Agenda e uma rápida. |
 | **Tarefa em 3 fases** | **O quê** (pronto quando), **Como** (passos com minutos, material, quando) e **Faz** (os passos ficam travados e o foco mostra só o atual). |
@@ -126,7 +126,7 @@ Por padrão, o assistente não recebe os nomes dos remédios nem os itens do "Co
 - **Tudo fica no aparelho**, num banco IndexedDB dentro do app. Não existe cadastro.
 - **Backup no seu Google Drive:** o app grava num arquivo que você escolhe, pelo seletor de arquivos do Android. Nenhum servidor nosso, nenhum login extra.
 - **O que sai do celular:** o backup no seu Drive, o que você manda ao assistente de IA (inclusive fotos, reduzidas para 1024 px) e os compromissos da Agenda da casa, que ficam no seu Google Agenda.
-- **Recebido de outro app:** o texto ou a foto que chega pelo Compartilhar fica no celular. Só vai para a IA se você tocar em **A IA organiza** ou numa das opções de foto.
+- **Recebido de outro app:** o texto colado ou a foto que chega pelo Compartilhar fica no celular. O app só lê a área de transferência quando você toca em **Colar**. Só vai para a IA se você tocar em **A IA organiza** ou numa das opções de foto.
 - **Tarefa compartilhada:** o conteúdo vai dentro do link, depois do `#`, parte que o navegador não envia a nenhum servidor. O site `cidedson.github.io` só faz a ponte para abrir o app.
 - **Aviso de versão nova:** uma vez por dia o app pergunta ao GitHub qual é a última versão. Nenhum dado seu vai junto, e dá para desligar em Ajustes › Sobre o app.
 - **O que nunca sai:** a chave de API.
