@@ -926,6 +926,11 @@ function dayEntries() {
   (p.items || []).forEach(x => out.push({ kind: 'item', id: x.id, per: x.per || null, time: x.time || '', title: x.t, done: !!x.d }));
   if (today) {
     for (const e of S.events || []) if (!e.allDay) out.push({ kind: 'event', per: perOfHour(new Date(e.start).getHours()), time: hm(e.start), title: e.title, sub: `até ${hm(e.end)}`, done: e.end < Date.now() });
+    for (const c of carryPlan(S.events)) {
+      if (c.dayKey !== p.id) continue;
+      const tk = p.doses || {};
+      out.push({ kind: 'carry', per: perOfHour(new Date(c.event.start).getHours()), time: hm(c.event.start), title: `Levar ${c.items.map(i => i.name).join(', ')}`, sub: `${c.items.map(i => i.time).join(', ')} · para ${c.event.title}`, done: c.items.every(i => tk[i.key]) || c.event.end < Date.now() });
+    }
     for (const t of S.projects) if (!t.done && !t.someday && t.time && t.deadline === p.id) out.push({ kind: 'task', id: t.id, per: perOfTime(t.time), time: t.time, title: t.title, sub: t.place || '', done: false });
     for (const r of S.reminders) {
       if (r.done || r.taskId || !r.at || todayKey(new Date(r.at)) !== p.id) continue;
@@ -944,6 +949,7 @@ function dayRow(e) {
   else if (e.kind === 'rem') { lead = box(false, `A.toggleReminder('${e.id}')`, 'Feito'); }
   else if (e.kind === 'task') { lead = `<span class="dico">${svg('tarefas', 16)}</span>`; tap = `A.openProject('${e.id}')`; }
   else if (e.kind === 'event') lead = `<span class="dico">${svg('agenda', 16)}</span>`;
+  else if (e.kind === 'carry') { lead = `<span class="dico" style="color:var(--warn)">${svg('remedios', 16)}</span>`; tap = `A.tab('remedios')`; }
   else { lead = `<span class="dico">${svg('dump', 16)}</span>`; tap = `A.editBlockNote('${e.per}')`; }
   return `<div class="drow ${e.done ? 'done' : ''} ${star ? 'prio' : ''}">${lead}<div class="dtxt" ${tap ? `onclick="${tap}" role="button"` : ''}>${e.time ? `<span class="dtime">${e.time}</span>` : ''}<span class="dt">${star ? '<span class="dstar" aria-label="prioridade">★ </span>' : ''}${h(e.title)}</span>${e.sub ? `<span class="ds">${h(e.sub)}</span>` : ''}</div>${act}</div>`;
 }
@@ -2810,6 +2816,7 @@ function dayDigest(dk = todayKey()) {
   if (evs.length) { parts.push(`${evs.length} ${evs.length === 1 ? 'compromisso' : 'compromissos'}`); lines.push('Agenda: ' + evs.slice(0, 3).map(e => `${e.allDay ? 'dia todo' : hm(e.start)} ${e.title}`).join(' · ') + (evs.length > 3 ? ` e mais ${evs.length - 3}` : '')); }
   const doses = dosesForDay(dk), rem = doses.filter(d => d.kind !== 'agua');
   if (rem.length) { parts.push(`${rem.length} ${rem.length === 1 ? 'remédio' : 'remédios'}`); lines.push(`Remédios: ${rem.length}, o primeiro às ${rem[0].time}.`); }
+  for (const c of carryPlan(evs).filter(c => c.dayKey === dk)) lines.push(`Leve: ${c.items.map(i => `${i.name} (${i.time})`).join(', ')}. Você vai estar em ${c.event.title} às ${hm(c.event.start)}.`);
   const g = waterGoal(dk); if (g) lines.push(`Água: meta de ${fmtL(g)}.`);
   const tr = trainingFor(dk); if (tr) { parts.push(`treino às ${tr.start}`); lines.push(`Treino às ${tr.start}: garrafa de ${tr.ml} mL às ${tr.time}.`); }
   const due = S.projects.filter(t => !t.done && /^\d{4}-\d{2}-\d{2}/.test(t.deadline || '') && t.deadline.slice(0, 10) <= dk);
