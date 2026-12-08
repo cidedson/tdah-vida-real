@@ -432,15 +432,26 @@ function pinnedPlan() {
   if (waterGoal()) lines.push(`Água: ${fmtL(waterToday())} de ${fmtL(waterGoal())}.`);
   return { title, body, big: lines.join('\n'), actionType, extra: { dose: dose ? dose.key : null, top: cur ? cur.top : null, taskId: cur ? cur.taskId : null, stepIdx: cur ? cur.stepIdx : null } };
 }
+// Cada vez que a notificação fixa é postada de novo, relógios (Amazfit/Zepp, Galaxy Watch) vibram.
+// Por isso: nunca posta com o app aberto, e ao sair só posta se o conteúdo mudou ou se ela sumiu.
+// A última versão postada fica guardada, para abrir e fechar o app não repostar nada.
 let lastPinKey = null;
-// force = postar de novo mesmo sem mudança (volta ao topo da lista e reaparece se foi tirada).
+try { lastPinKey = localStorage.getItem('pin_key'); } catch (e) { }
+function savePinKey(k) { lastPinKey = k; try { if (k == null) localStorage.removeItem('pin_key'); else localStorage.setItem('pin_key', k); } catch (e) { } }
+// pinIO separado para os testes conseguirem simular o celular.
+const pinIO = { native: () => N.isNative(), show: p => N.showPinned(p), clear: () => N.clearPinned(), visible: () => N.pinnedVisible() };
 async function updatePinned(force = false) {
-  if (!N.isNative()) return;
+  if (!pinIO.native()) return;
   const plan = pinnedPlan();
   const key = JSON.stringify(plan);
-  if (!force && key === lastPinKey) return;
-  lastPinKey = key;
-  try { if (plan) await N.showPinned(plan); else await N.clearPinned(); } catch (e) { lastPinKey = null; }
+  if (!plan) { // tirar não vibra nada: pode na hora
+    if (key !== lastPinKey) { savePinKey(key); await Promise.resolve(pinIO.clear()).catch(() => { }); }
+    return;
+  }
+  if (!force && document.visibilityState === 'visible') return;
+  if (!force && key === lastPinKey && await pinIO.visible()) return;
+  savePinKey(key);
+  try { await pinIO.show(plan); } catch (e) { savePinKey(null); }
 }
 // Botão "Feito" da notificação fixa: marca o passo da tarefa ou a prioridade.
 async function completeCurrent(x) {
@@ -2065,7 +2076,7 @@ function pinSettingsCard() {
   const s = S.settings;
   const on = s.pinOn !== false;
   return `<div class="card" style="padding-top:6px;padding-bottom:6px"><h2 style="margin-top:10px">Barra de notificações</h2>
-    <div class="setrow"><div class="lb">Próximo fixo na barra<div class="small" style="font-weight:500">Fica lá até você concluir, sem som</div></div>${sw(on, 'Próximo fixo na barra', "A.setPinOpt('pinOn')")}</div>
+    <div class="setrow"><div class="lb">Próximo fixo na barra<div class="small" style="font-weight:500">Fica lá até você concluir, sem som. Só muda quando você sai do app e algo mudou, para não vibrar o relógio à toa</div></div>${sw(on, 'Próximo fixo na barra', "A.setPinOpt('pinOn')")}</div>
     ${on ? `<div class="setrow"><div class="lb">Incluir as 3 do dia<div class="small" style="font-weight:500">Mostra o passo atual com o botão Feito</div></div>${sw(s.pinTasks !== false, 'Incluir as 3 do dia', "A.setPinOpt('pinTasks')")}</div>` : ''}</div>`;
 }
 function prioSettingsCard() {
@@ -4165,7 +4176,7 @@ const A = {
   },
 };
 window.A = A;
-window.__tdah = { setVer: v => { S.currentVer = v; S.update = cachedUpdate(); }, checkUpdate: maybeCheckUpdate, S, xpTotal, xpLevel, xpStreak, xpCoins, stepMins, discPath, calItems, ageBonus, perfectDay, waterGoal, waterToday, sleepWindow, waterPlan, trainingFor, habStreak, habWeekCount, habNorm, syncHabits, habitPlan, pageHasContent, pastSummary, dayDigest, addCompras, comprasTexto, widgetState, runWidgetAction, dosePlan, doseNotifList: N.doseNotifList, setLoud: N.setLoud, carryPlan, dosesForDay, pinnedPlan, handleIncomingData, handleIncomingUri, taskPayload, taskShareText, shareLink }; // para testes
+window.__tdah = { setVer: v => { S.currentVer = v; S.update = cachedUpdate(); }, checkUpdate: maybeCheckUpdate, S, xpTotal, xpLevel, xpStreak, xpCoins, stepMins, discPath, calItems, ageBonus, perfectDay, waterGoal, waterToday, sleepWindow, waterPlan, trainingFor, habStreak, habWeekCount, habNorm, syncHabits, habitPlan, pageHasContent, pastSummary, dayDigest, addCompras, comprasTexto, widgetState, runWidgetAction, dosePlan, doseNotifList: N.doseNotifList, setLoud: N.setLoud, carryPlan, dosesForDay, pinnedPlan, updatePinned, pinIO, handleIncomingData, handleIncomingUri, taskPayload, taskShareText, shareLink }; // para testes
 
 // ---------------- Início ----------------
 async function start() {
@@ -4216,11 +4227,10 @@ async function start() {
   });
   // Ao voltar para o app: troca de dia e agenda atualizada
   document.addEventListener('visibilitychange', async () => {
-    if (document.visibilityState !== 'visible') { maybeAutoBackup(); updatePinned(true); syncWidgets(); return; }
+    if (document.visibilityState !== 'visible') { maybeAutoBackup(); updatePinned(); syncWidgets(); return; }
     N.stopAlarm(); // abriu o app: o alarme já cumpriu o papel
     checkShared();
     checkWidgetAction();
-    N.pinnedVisible().then(v => { if (!v) updatePinned(true); });
     if (!S.viewingPast && S.page.id !== todayKey()) await loadPage(todayKey());
     S.pastList = null; S._pastLoading = false; // a lista de páginas anteriores se refaz
     if (S.calPerm === 'granted') await loadEvents();

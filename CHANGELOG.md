@@ -20,6 +20,7 @@ Ajustes:
 - **Próximo remédio diz quando:** **Agora · 15:20** (até 1 hora), **Atrasado · 08:00** ou **Hoje às 21:00**.
 - **Hoje mostra o que vem depois:** até 3 próximos itens do dia, sem repetir a água.
 - **Levar o remédio aparece de manhã:** se um compromisso cobre o horário de um remédio, o resumo da manhã diz "Leve: Rosucor (14:00)" e o Meu dia ganha a linha **Levar** na hora do compromisso. O aviso de 1 hora antes continua.
+- **Notificação fixa não vibra mais o relógio à toa:** antes ela era postada de novo toda vez que você saía do app, e relógios como Amazfit (Zepp) e Galaxy Watch vibravam a cada vez. Agora ela nunca é postada com o app aberto e, ao sair, só muda se algo mudou ou se você tinha tirado ela da barra.
 - **Virada do dia:** os widgets se atualizam logo depois da meia-noite e não mostram mais itens que só valiam ontem, como a garrafa do treino.
 
 ## 2.4 — 29 de novembro de 2026
