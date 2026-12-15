@@ -3113,9 +3113,9 @@ const SQI_IGNORAR = ['com.instagram.android', 'com.instagram.barcelona', 'com.fa
 // Apps de conversa: mensagem direta de uma pessoa sempre pede ação.
 const SQI_CONVERSA = ['com.whatsapp', 'com.whatsapp.w4b', 'org.telegram.messenger', 'org.thoughtcrime.securesms', 'com.google.android.apps.messaging', 'com.samsung.android.messaging', 'com.facebook.orca'];
 const sqiNorm = x => String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-const SQI_PROMO = /\b(promo|promocao|promocoes|oferta|ofertas|desconto|descontos|cupom|cupons|cashback|frete gratis|black friday|liquidacao|imperdivel|so hoje|aproveite|ultimas unidades)\b|\d+\s?%\s?off\b/;
+const SQI_PROMO = /\b(promo|promocao|promocoes|oferta|ofertas|desconto|descontos|cupom|cupons|cashback|frete gratis|black friday|liquidacao|imperdivel|so hoje|aproveite|ultimas unidades|condicao especial|condicoes especiais|preco especial|exclusiv\w*|garanta|nao perca|ultima chance|ultimos dias|valido ate|valida ate|so ate|sorteio|brinde|newsletter)\b|\d+\s?%\s?off\b/;
 const SQI_ACAO = /\b(codigo|senha|token|otp|verificacao|chamada perdida|ligacao perdida|chamada nao atendida|entrega|entregue|entregador|chegou|portaria|retirada|retirar|seguranca|suspeit\w*|bloquead\w*|novo dispositivo|novo acesso|login|vence hoje|vencid\w*|atrasad\w*|em atraso|pendente|responda|confirme|aguardando (sua|seu|resposta)|sua resposta)\b/;
-const SQI_PRAZO = /\b(vence|vencimento|fatura|boleto|agendad\w*|agendamento|consulta|reuniao|confirmad\w*|confirmacao|lembrete|amanha|hoje|prazo|ate (o )?dia)\b|\b\d{1,2}\/\d{1,2}\b/;
+const SQI_PRAZO = /\b(vence|vencimento|fatura|boleto|agendad\w*|agendamento|consulta|reuniao|confirmad\w*|confirmacao|lembrete|prazo)\b/;
 const SQI_ORDEM = { acao: 0, prazo: 1, info: 2 };
 
 function sqiIgnorado(pkg) { const o = (S.settings.sqiIgn || {})[pkg]; return o === undefined ? SQI_IGNORAR.includes(pkg) : !!o; }
@@ -3204,7 +3204,7 @@ function sqiPayload(g) {
 function sqiCard(g, lista, i) {
   const imp = g.itens.filter(x => x.b !== 'info');
   const mostrar = (imp.length ? imp : g.itens).slice(0, g.conv ? 1 : 2);
-  const prev = mostrar.map(x => g.conv ? (x.x || '') : [x.t && sqiNorm(x.t) !== sqiNorm(g.app) ? x.t : '', x.x].filter(Boolean).join(' · ')).filter(Boolean).map(x => `<p class="sqiprev">${h(x.length > 140 ? x.slice(0, 139) + '…' : x)}</p>`).join('');
+  const prev = mostrar.map(x => g.conv ? (x.x || '') : [x.t && sqiNorm(x.t) !== sqiNorm(g.app) ? x.t : '', x.x].filter(Boolean).join(' · ').replace(/\s+/g, ' ').trim()).filter(Boolean).map(x => `<p class="sqiprev">${h(x.length > 140 ? x.slice(0, 139) + '…' : x)}</p>`).join('');
   const p = g.b === 'prazo' ? sqiPrazo(imp[0] || g.itens[0]) : null;
   const tag = g.b === 'acao' ? 'Pede ação' : g.b === 'prazo' ? (p ? `Prazo ${new Date(p).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}` : 'Tem prazo') : '';
   return `<div class="card sqig"><button class="sqimain" onclick="A.sqiAbrir('${lista}', ${i})" aria-label="Abrir no ${h(g.app)}">

@@ -11,6 +11,12 @@ Cada push na `main` gera um APK em [Releases](../../releases). O número final d
 - **Até 5 grupos**, por pessoa ou app ("Rita · 3 mensagens, última às 14h50"). Cada um: **Virar tarefa** (vai para as Prioridades com o prazo citado), **Arquivar** ou toque para abrir a conversa de origem. Mensagem nova depois de arquivar traz o grupo de volta.
 - **Nunca vira cobrança:** nenhuma notificação, número ou sequência. Só informação some em 24 h; o resto em 72 h ou no prazo citado. Se não há nada importante, a tela diz só isso.
 - **Privacidade:** tudo fica numa pasta do app fora de qualquer backup. **Apagar capturas** limpa tudo.
+- **Instalar:** como o app agora lê notificações, o Play Protect bloqueia o APK baixado pelo navegador. Desligue **Verificar apps com o Play Protect** (Play Store › sua foto › Play Protect › engrenagem), instale e religue.
+
+Ajustes:
+
+- **E-mail de propaganda não vira prazo:** uma data solta no texto (como "até 04/01") não basta mais; precisa de palavra de prazo, como vence, fatura, consulta ou reunião. Mais palavras de marketing ficam de fora (condição especial, exclusivo, garanta, últimos dias).
+- **Prévia do e-mail sem buracos:** quebras de linha e espaços repetidos viram um espaço só.
 
 ## 2.5 — 29 de novembro de 2026
 
