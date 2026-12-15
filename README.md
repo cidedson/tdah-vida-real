@@ -69,6 +69,7 @@ Sem conta e sem servidor: os dados ficam no celular, e o backup vai para o Googl
 | **O que eu como?** | Foto da geladeira: a IA diz o que reconheceu, sugere 3 refeições dentro das suas metas e põe na lista o que falta. |
 | **Receber do WhatsApp** | Copie a mensagem no WhatsApp e toque em **Colar mensagem copiada**: o texto vira tarefa, compra, ideia, ou a IA organiza. Fotos vão por **Compartilhar**, e texto selecionado em outros apps por **Mandar para o TDAH**. |
 | **Widgets** | Na tela inicial: **Hoje** (próximo item, o que vem depois, progresso, água e hábitos), **Atalhos** (Anotar, Falar, Colar, Foco 25), **Próximo remédio** com **Feito** e **Água** com **+ copo**. |
+| **Só o que importa** | Lê as notificações dos outros apps (com a sua autorização) e, quando **você** abre a tela, mostra até 5 grupos que pedem ação ou têm prazo: quem espera resposta, códigos, entregas, contas. Promoção, curtida e grupo que não te chamou ficam de fora. **Virar tarefa**, **Arquivar** ou abrir o app de origem. Não manda aviso nem mostra número; o que não foi visto some em até 3 dias. Especificação em [docs/especificacoes](docs/especificacoes/so-o-que-importa.md). |
 | **Próximo fixo** | Uma notificação fixa, sem som, com o próximo remédio e o passo atual, que só sai quando você conclui. Só é atualizada quando você sai do app e algo mudou, para não vibrar o relógio (Amazfit, Galaxy Watch) a cada abertura. |
 | **Prioridades** | Matriz de Eisenhower: Faz hoje, Agenda, Rápido ou repassa e Solta. Prazo até amanhã sobe para urgente; o que fica 7 dias na Solta vai para "Talvez um dia". Sugere as 3 do dia: uma do Faz hoje, uma da Agenda e uma rápida. |
 | **Tarefa em 3 fases** | **O quê** (pronto quando), **Como** (passos com minutos, material, quando) e **Faz** (os passos ficam travados e o foco mostra só o atual). |
@@ -130,6 +131,7 @@ Por padrão, o assistente não recebe os nomes dos remédios nem os itens do "Co
 - **Recebido de outro app:** o texto colado ou a foto que chega pelo Compartilhar fica no celular. O app só lê a área de transferência quando você toca em **Colar**. Só vai para a IA se você tocar em **A IA organiza** ou numa das opções de foto.
 - **Tarefa compartilhada:** o conteúdo vai dentro do link, depois do `#`, parte que o navegador não envia a nenhum servidor. O site `cidedson.github.io` só faz a ponte para abrir o app.
 - **Aviso de versão nova:** uma vez por dia o app pergunta ao GitHub qual é a última versão. Nenhum dado seu vai junto, e dá para desligar em Ajustes › Sobre o app.
+- **Só o que importa:** as notificações capturadas ficam numa pasta do app fora de qualquer backup, por no máximo 3 dias. Nada vai para a IA nem para o Drive. **Apagar capturas** limpa tudo na hora, e tirar o acesso em Configurações desliga a captura.
 - **O que nunca sai:** a chave de API.
 - Também dá para exportar e importar um backup em JSON por Ajustes.
 

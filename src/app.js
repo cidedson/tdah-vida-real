@@ -7,7 +7,7 @@ import { parseCapture, nextOccurrence, repLabel, validRep, guessCat, whenLabel, 
 import { MOODS, moodOf, face, phraseOfDay } from './mood.js';
 import { checkUpdate, cachedUpdate, isNewer, lastChecked, RELEASES_URL } from './update.js';
 
-const VERSION = '2.5 (navegador)';
+const VERSION = '2.6 (navegador)';
 const TUTORIAL_URL = 'https://cidedson.github.io/como-usar/'; // não pode começar com /t: esses links abrem o app (App Links)
 
 // ---------------- Estado ----------------
@@ -595,6 +595,7 @@ const ICONS = {
   up: '<path d="M6 15l6-6 6 6"/>',
   down: '<path d="M6 9l6 6 6-6"/>',
   pin: '<path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/>',
+  importa: '<path d="M4 5h16l-6 7.5V18l-4 2v-7.5z"/>',
   share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>',
 };
 const svg = (k, size = 22, sw = 2) => `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>`;
@@ -634,7 +635,7 @@ function drawer() {
   return `<div class="scrim" onclick="A.menu(false)"></div><nav class="drawer" aria-label="Menu">
     <div class="who"><div class="avatar">${h((s.name || '?').trim().charAt(0).toUpperCase())}</div><div class="grow"><div style="font-weight:800;font-size:16px">${h(s.name || 'Bem-vindo')}</div><div class="small">${backupLine()}</div></div></div>
     <p class="grp">Dia a dia</p>
-    ${item('hoje', 'Hoje')}${item('busca', 'Buscar', '', 'A.openSearch()')}${item('remedios', 'Remédios e água', dz.length ? `${dz.filter(d => tk[d.key]).length}/${dz.length}` : '')}${item('rotinas', 'Rotinas')}${item('assistente', 'Assistente', '', 'A.openAssistant()')}${item('foco', 'Bloco de foco', focusCnt)}
+    ${item('hoje', 'Hoje')}${item('importa', 'Só o que importa')}${item('busca', 'Buscar', '', 'A.openSearch()')}${item('remedios', 'Remédios e água', dz.length ? `${dz.filter(d => tk[d.key]).length}/${dz.length}` : '')}${item('rotinas', 'Rotinas')}${item('assistente', 'Assistente', '', 'A.openAssistant()')}${item('foco', 'Bloco de foco', focusCnt)}
     <p class="grp">Organizar</p>
     ${item('calendario', 'Calendário')}${item('semana', 'Semana')}${item('tarefas', 'Prioridades', openProj)}${item('ideias', 'Ideias', ideas)}${item('habitos', 'Hábitos')}${item('lembretes', 'Lembretes', remToday ? `${remToday} hoje` : '')}${item('compras', 'Compras', comprasAbertas().length || '')}${item('pontos', 'Pontos e recompensas', S.xp && xpOn() ? `nível ${xpLevel()}` : '')}
     <p class="grp">Juntos e aprender</p>
@@ -1055,6 +1056,7 @@ function scrHoje() {
   if (S.settings.moodOn !== false) b += moodStrip();
   b += p.bad ? badDay() : meuDiaCard();
   b += maisDoDia();
+  b += sqiEntrada();
   b += tutorialNudge() || aiNudge();
   b += daySheet();
   const s = S.settings;
@@ -1486,6 +1488,23 @@ async function handleIncomingUri(uri) {
     const text = code ? await decodeShare(code) : await N.readSharedUri(uri);
     await handleIncomingData(text);
   } catch (e) { code ? toast('O link chegou cortado. No WhatsApp, toque em "Ler mais" na mensagem e depois no link.', 8000) : toast('Não consegui abrir o arquivo: ' + (e.message || e)); }
+}
+// Cria e salva uma tarefa no formato do link de tarefa (aceitar tarefa recebida, Só o que importa).
+async function addTaskFromPayload(x, de) {
+  const t = newTaskObj(String(x.title));
+  t.what = String(x.what || ''); t.whatDone = !!t.what;
+  t.imp = x.imp === true ? true : x.imp === false ? false : null; t.urg = x.urg === true ? true : null;
+  t.deadline = /^\d{4}-\d{2}-\d{2}$/.test(x.deadline || '') ? x.deadline : '';
+  t.need = String(x.need || ''); t.when = String(x.when || '');
+  t.steps = (x.steps || []).filter(s => (s.t || '').trim()).map(s => ({ t: String(s.t), est: s.est || '', d: false }));
+  t.ready = !!t.what && t.steps.length > 0;
+  t.from = de || '';
+  if (/^\d{1,2}:\d{2}$/.test(x.time || '')) t.time = x.time;
+  t.place = String(x.place || ''); t.alertMin = Number(x.alertMin) || 0;
+  t.rep = validRep(x.rep); if (t.rep) t.series = t.id;
+  const kc = x.cat ? catByName(x.cat) : null; if (kc) t.cat = kc.id;
+  S.projects.unshift(t); await db.put('projects', t); await syncTaskAlarm(t); await tidyTasks();
+  return t;
 }
 function incomingSheet() {
   const inc = S.incoming; if (!inc) return '';
@@ -3080,10 +3099,168 @@ function aiNudge() {
   return `<div class="card ainudge row"><span class="nudgeic">${svg('assistente', 20)}</span><div class="grow"><b>Ligar o assistente de IA</b><div class="small" style="margin:0">Grátis com o Gemini, leva 2 min</div></div><button class="mini" onclick="A.openAssistant()">Conectar</button><button class="icon" onclick="A.aiNudgeLater()" aria-label="Agora não">×</button></div>`;
 }
 
+// ---------------- Só o que importa (resumo das notificações dos outros apps) ----------------
+// Especificação: docs/especificacoes/so-o-que-importa.md. Regras que vencem qualquer outra decisão:
+// nenhum push, badge, contador ou streak; o que não foi visto expira e some; silêncio é estado válido.
+// As capturas ficam só no aparelho (parte nativa, fora do backup). Aqui o app classifica, agrupa e mostra,
+// sempre a partir da lista recém-lida: nada de cache guardado entre aberturas da tela.
+const sqiIO = { // separado para os testes simularem o celular
+  native: () => N.isNative(), status: () => N.capturaStatus(), listar: d => N.capturaListar(d), apagar: () => N.capturaApagar(),
+  permissao: () => N.capturaPermissao(), infoApp: () => N.capturaInfoApp(), abrirApp: (p, k) => N.capturaAbrirApp(p, k),
+};
+// Apps que começam ignorados (dá para mudar em Apps ignorados).
+const SQI_IGNORAR = ['com.instagram.android', 'com.instagram.barcelona', 'com.facebook.katana', 'com.facebook.lite', 'com.zhiliaoapp.musically', 'com.ss.android.ugc.trill', 'com.google.android.youtube', 'com.twitter.android', 'com.pinterest', 'com.kwai.video', 'com.netflix.mediaclient', 'com.spotify.music', 'com.google.android.apps.photos', 'com.android.vending', 'com.google.android.gms', 'com.android.systemui', 'android'];
+// Apps de conversa: mensagem direta de uma pessoa sempre pede ação.
+const SQI_CONVERSA = ['com.whatsapp', 'com.whatsapp.w4b', 'org.telegram.messenger', 'org.thoughtcrime.securesms', 'com.google.android.apps.messaging', 'com.samsung.android.messaging', 'com.facebook.orca'];
+const sqiNorm = x => String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const SQI_PROMO = /\b(promo|promocao|promocoes|oferta|ofertas|desconto|descontos|cupom|cupons|cashback|frete gratis|black friday|liquidacao|imperdivel|so hoje|aproveite|ultimas unidades)\b|\d+\s?%\s?off\b/;
+const SQI_ACAO = /\b(codigo|senha|token|otp|verificacao|chamada perdida|ligacao perdida|chamada nao atendida|entrega|entregue|entregador|chegou|portaria|retirada|retirar|seguranca|suspeit\w*|bloquead\w*|novo dispositivo|novo acesso|login|vence hoje|vencid\w*|atrasad\w*|em atraso|pendente|responda|confirme|aguardando (sua|seu|resposta)|sua resposta)\b/;
+const SQI_PRAZO = /\b(vence|vencimento|fatura|boleto|agendad\w*|agendamento|consulta|reuniao|confirmad\w*|confirmacao|lembrete|amanha|hoje|prazo|ate (o )?dia)\b|\b\d{1,2}\/\d{1,2}\b/;
+const SQI_ORDEM = { acao: 0, prazo: 1, info: 2 };
+
+function sqiIgnorado(pkg) { const o = (S.settings.sqiIgn || {})[pkg]; return o === undefined ? SQI_IGNORAR.includes(pkg) : !!o; }
+// acao | prazo | info | ignorado
+function sqiBalde(it) {
+  if (sqiIgnorado(it.pkg)) return 'ignorado';
+  const t = sqiNorm(`${it.t || ''} ${it.x || ''}`);
+  if (it.cat === 'missed_call' || /chamada perdida|ligacao perdida|chamada nao atendida/.test(t)) return 'acao';
+  if (it.conv && SQI_CONVERSA.includes(it.pkg)) {
+    if (!it.grupo) return 'acao'; // alguém esperando resposta
+    const nome = sqiNorm((S.settings.name || '').trim().split(/\s+/)[0]).replace(/[^a-z]/g, '');
+    return nome.length >= 3 && new RegExp(`(^|[^a-z])${nome}([^a-z]|$)`).test(t) ? 'acao' : 'info'; // grupo: só se te chamaram
+  }
+  if (SQI_PROMO.test(t)) return 'info';
+  if (SQI_ACAO.test(t)) return 'acao';
+  if (SQI_PRAZO.test(t)) return 'prazo';
+  return 'info';
+}
+// Fim do dia do prazo citado no texto (hoje, amanhã, 20/12), ou null.
+function sqiPrazo(it) {
+  const t = sqiNorm(`${it.t || ''} ${it.x || ''}`), base = new Date(it.quando);
+  const fim = d => { const x = new Date(d); x.setHours(23, 59, 59, 999); return x.getTime(); };
+  const datas = [];
+  const m = t.match(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/);
+  if (m) {
+    const dd = +m[1], mm = +m[2]; let yy = m[3] ? +m[3] : base.getFullYear(); if (yy < 100) yy += 2000;
+    if (dd >= 1 && dd <= 31 && mm >= 1 && mm <= 12) {
+      let d = new Date(yy, mm - 1, dd);
+      if (!m[3] && d.getTime() < base.getTime() - 180 * DAY) d = new Date(yy + 1, mm - 1, dd);
+      datas.push(fim(d));
+    }
+  }
+  if (/\bhoje\b/.test(t)) datas.push(fim(base));
+  if (/\bamanha\b/.test(t)) { const a = new Date(base); a.setDate(a.getDate() + 1); datas.push(fim(a)); }
+  return datas.length ? Math.min(...datas) : null;
+}
+// Expiração (anti-dívida): só informação em 24 h; o resto em 72 h ou no prazo citado, o que vier primeiro.
+function sqiExpira(it, balde) {
+  if (balde === 'info' || balde === 'ignorado') return it.quando + DAY;
+  const p = sqiPrazo(it), lim = it.quando + 3 * DAY;
+  return p != null ? Math.min(lim, p) : lim;
+}
+const sqiPessoa = it => String(it.t || '').replace(/\s*\(\d+\s+(novas\s+)?(mensagens|messages)\)\s*$/i, '').trim() || it.app || it.pkg;
+const sqiChave = it => it.conv ? `${it.pkg}|${sqiPessoa(it)}` : it.pkg;
+function sqiArq() { try { return JSON.parse(localStorage.getItem('sqi_arq') || '{}') || {}; } catch (e) { return {}; } }
+function sqiArqSet(k, ate) {
+  const a = sqiArq(), limite = Date.now() - 4 * DAY; a[k] = ate;
+  for (const x of Object.keys(a)) if (a[x] < limite) delete a[x];
+  try { localStorage.setItem('sqi_arq', JSON.stringify(a)); } catch (e) { /* segue */ }
+}
+// { top: até 5 grupos importantes, resto: quantos importantes ficaram de fora, arquivados: o restante }
+function sqiMontar(itens, now = Date.now()) {
+  const arq = sqiArq(), mapa = new Map();
+  for (const raw of itens || []) {
+    if (!raw || !raw.quando) continue;
+    const b = sqiBalde(raw); if (b === 'ignorado' || sqiExpira(raw, b) <= now) continue;
+    const it = { ...raw, b }, k = sqiChave(it);
+    let g = mapa.get(k);
+    if (!g) mapa.set(k, g = { k, pkg: it.pkg, app: it.app || it.pkg, nome: it.conv ? sqiPessoa(it) : (it.app || it.pkg), conv: !!it.conv, itens: [], b: 'info', ultimo: 0, ultimoImp: 0, n: 0 });
+    g.itens.push(it); g.n += Math.max(1, Number(it.n) || 1);
+    if (SQI_ORDEM[b] < SQI_ORDEM[g.b]) g.b = b;
+    g.ultimo = Math.max(g.ultimo, it.quando);
+    if (b !== 'info') g.ultimoImp = Math.max(g.ultimoImp, it.quando);
+  }
+  const grupos = [...mapa.values()];
+  grupos.forEach(g => g.itens.sort((a, b) => b.quando - a.quando));
+  // Arquivar esconde o que já chegou; mensagem nova (importante) depois disso traz o grupo de volta.
+  const visto = g => (arq[g.k] || 0) >= g.ultimoImp;
+  const imp = grupos.filter(g => g.b !== 'info' && !visto(g)).sort((a, b) => SQI_ORDEM[a.b] - SQI_ORDEM[b.b] || b.ultimoImp - a.ultimoImp);
+  const top = imp.slice(0, 5);
+  const arquivados = grupos.filter(g => !top.includes(g)).sort((a, b) => b.ultimo - a.ultimo);
+  return { top, resto: imp.length - top.length, arquivados };
+}
+const sqiHora = ms => { const d = new Date(ms), x = `${d.getHours()}h${pad(d.getMinutes())}`; return todayKey(d) === todayKey() ? x : `${d.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '')} ${x}`; };
+function sqiLinha(g) {
+  if (g.conv) return g.n === 1 ? `1 mensagem às ${sqiHora(g.ultimo)}` : `${g.n} mensagens, última às ${sqiHora(g.ultimo)}`;
+  return g.itens.length === 1 ? `às ${sqiHora(g.ultimo)}` : `${g.itens.length} avisos, último às ${sqiHora(g.ultimo)}`;
+}
+function sqiPayload(g) {
+  const it = g.itens.find(x => x.b !== 'info') || g.itens[0];
+  const p = sqiPrazo(it);
+  const assunto = it.t && sqiNorm(it.t) !== sqiNorm(g.app) ? it.t : (it.x || it.t);
+  const title = (g.conv ? `Responder ${g.nome}` : `${g.app}: ${assunto}`).slice(0, 90);
+  return { title, what: g.conv ? `Respondi ${g.nome}` : '', imp: g.b !== 'info', urg: g.b === 'acao' ? true : null, deadline: p ? todayKey(new Date(p)) : '', steps: [] };
+}
+function sqiCard(g, lista, i) {
+  const imp = g.itens.filter(x => x.b !== 'info');
+  const mostrar = (imp.length ? imp : g.itens).slice(0, g.conv ? 1 : 2);
+  const prev = mostrar.map(x => g.conv ? (x.x || '') : [x.t && sqiNorm(x.t) !== sqiNorm(g.app) ? x.t : '', x.x].filter(Boolean).join(' · ')).filter(Boolean).map(x => `<p class="sqiprev">${h(x.length > 140 ? x.slice(0, 139) + '…' : x)}</p>`).join('');
+  const p = g.b === 'prazo' ? sqiPrazo(imp[0] || g.itens[0]) : null;
+  const tag = g.b === 'acao' ? 'Pede ação' : g.b === 'prazo' ? (p ? `Prazo ${new Date(p).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}` : 'Tem prazo') : '';
+  return `<div class="card sqig"><button class="sqimain" onclick="A.sqiAbrir('${lista}', ${i})" aria-label="Abrir no ${h(g.app)}">
+      <span class="sqihead"><b>${h(g.nome)}</b>${g.conv ? `<span class="small">${h(g.app)}</span>` : ''}${tag ? `<span class="pill ro">${tag}</span>` : ''}</span>
+      <span class="small">${sqiLinha(g)}</span>${prev}</button>
+    <div class="row" style="gap:8px;margin-top:8px"><button class="mini" onclick="A.sqiTarefa('${lista}', ${i})">Virar tarefa</button>${lista === 'top' ? `<button class="mini ghost" onclick="A.sqiArquivar(${i})">Arquivar</button>` : ''}</div></div>`;
+}
+function sqiEntrada() { // discreta, sem número nenhum
+  if (!sqiIO.native() || S.viewingPast) return '';
+  return `<button class="sqientry" onclick="A.tab('importa')">${svg('importa', 18)}<span class="grow">Só o que importa</span>${svg('back', 16)}</button>`;
+}
+async function sqiLoad() {
+  if (!sqiIO.native()) return;
+  const [status, itens] = await Promise.all([sqiIO.status(), sqiIO.listar(Date.now() - 3 * DAY)]);
+  S.sqi = { carregado: true, status: status || {}, itens: Array.isArray(itens) ? itens : [] };
+  if (S.tab === 'importa') render();
+}
+function sqiSetup() {
+  return `<div class="card"><p style="margin:0 0 8px">Seu celular recebe dezenas de avisos por dia. Aqui eu leio as notificações dos outros apps e, quando <b>você</b> abrir esta tela, mostro só o que pede ação ou tem prazo. O resto some sozinho.</p>
+    <p class="small" style="margin:0 0 12px">Nada sai do celular. Esta função não manda aviso nenhum nem fica contando nada. Dá para desligar quando quiser.</p>
+    <button style="width:100%" onclick="A.sqiPermissao()">Dar acesso às notificações</button>
+    <p class="small" style="margin:12px 0 6px">Na lista, ligue <b>TDAH na Vida Real</b>. Se a opção estiver cinza (Android 13 ou mais novo): abra as informações do app, toque nos 3 pontinhos, em <b>Permitir configurações restritas</b>, e tente de novo.</p>
+    <button class="ghost mini" onclick="A.sqiInfoApp()">Abrir informações do app</button></div>`;
+}
+function sqiApps() {
+  const vistos = new Map();
+  for (const it of (S.sqi && S.sqi.itens) || []) if (it.pkg && !vistos.has(it.pkg)) vistos.set(it.pkg, it.app || it.pkg);
+  S.sqiAppList = [...vistos.entries()].sort((a, b) => a[1].localeCompare(b[1]));
+  const rows = S.sqiAppList.map(([pkg, nome], i) => toggle(sqiIgnorado(pkg), h(nome), `A.sqiIgnorar(${i})`)).join('');
+  return `<div class="card"><p class="small" style="margin:0 0 8px">Apps ligados aqui nunca entram no resumo. Instagram, Facebook, TikTok, YouTube e afins já começam ignorados.</p>
+    ${rows || '<p class="hint" style="margin:0">Nenhum app capturado ainda.</p>'}</div>
+    <button class="ghost" style="width:100%" onclick="A.sqiTela(null)">Voltar</button>`;
+}
+function scrImporta() {
+  const title = 'Só o que importa', q = S.sqi;
+  if (!sqiIO.native()) return [title, '', `<div class="card"><p class="hint" style="margin:0">Funciona no app Android: ele lê as notificações dos outros apps e mostra só o que pede ação ou tem prazo.</p></div>`];
+  if (!q || !q.carregado) return [title, '', `<div class="card"><p class="hint" style="margin:0">Carregando…</p></div>`];
+  if (!q.status.permitido) return [title, '', sqiSetup()];
+  if (S.sqiTela === 'apps') return [title, 'Apps ignorados', sqiApps()];
+  const m = sqiMontar(q.itens); S.sqiVista = m;
+  if (S.sqiTela === 'arquivados') {
+    const lista = m.arquivados.length ? m.arquivados.map((g, i) => sqiCard(g, 'arq', i)).join('') : `<div class="card"><p class="hint" style="margin:0">Nada aqui.</p></div>`;
+    return [title, 'Arquivados', `<p class="small" style="margin:0 4px 10px">O que você arquivou e o que é só informação. Some sozinho em até 3 dias.</p>${lista}<button class="ghost" style="width:100%" onclick="A.sqiTela(null)">Voltar</button>`];
+  }
+  let b = m.top.length ? m.top.map((g, i) => sqiCard(g, 'top', i)).join('') : `<div class="card"><p style="margin:0">Nada importante agora.</p></div>`;
+  if (m.resto > 0) b += `<p class="small" style="margin:2px 4px 12px">O resto foi arquivado.</p>`;
+  b += `<div class="row" style="gap:8px;flex-wrap:wrap;margin:8px 0 10px"><button class="ghost mini" onclick="A.sqiTela('arquivados')">Arquivados</button><button class="ghost mini" onclick="A.sqiTela('apps')">Apps ignorados</button><button class="ghost mini" onclick="A.sqiApagar()">Apagar capturas</button></div>
+    <p class="small" style="margin:0 4px">${q.status.ativa ? 'Captura ativa.' : 'Captura pausada: o Android às vezes pausa para poupar bateria, e ela volta sozinha.'} Tudo fica só no celular. Para desligar, tire o acesso em <button class="linkbtn" onclick="A.sqiPermissao()">Acesso a notificações</button>.</p>`;
+  return [title, '', b];
+}
+const sqiPegar = (lista, i) => { const m = S.sqiVista; return m ? (lista === 'top' ? m.top : m.arquivados)[i] : null; };
+
 const SCREENS = {
   hoje: scrHoje, remedios: scrRemedios, rotinas: scrRotinas, assistente: scrAssistente, guia: scrGuia, ajustes: scrAjustes, foco: scrFoco,
   compras: scrCompras, semana: scrSemana, tarefas: scrTarefas, ideias: scrIdeias, habitos: scrHabitos, lembretes: scrLembretes, agenda: scrAgenda,
-  rotina: scrRotinaPlay, pontos: scrPontos, busca: scrBusca, calendario: scrCalendario,
+  rotina: scrRotinaPlay, pontos: scrPontos, busca: scrBusca, calendario: scrCalendario, importa: scrImporta,
 };
 let lastBars = null;
 function applyTheme() {
@@ -3132,6 +3309,7 @@ const A = {
     if (t === 'ajustes') refreshAlarmVol();
     if (t !== 'rotinas') { S.openRoutine = null; S.editRoutine = false; }
     if (t !== 'tarefas') S.openProject = null;
+    if (t === 'importa') { S.sqi = null; S.sqiTela = null; sqiLoad(); }
     render(); window.scrollTo(0, 0);
   },
   back() { const t = S.prevTab && S.prevTab !== S.tab ? S.prevTab : 'hoje'; S.drawer = false; S.parkOpen = false; S.tab = t; render(); window.scrollTo(0, 0); },
@@ -3793,22 +3971,30 @@ const A = {
     } catch (e) { if (!/cancel|abort/i.test(String(e.message || e))) toast('Não deu para compartilhar: ' + (e.message || e)); }
   },
     incomingClose() { S.incoming = null; render(); },
+  sqiTela(v) { S.sqiTela = v || null; render(); window.scrollTo(0, 0); },
+  async sqiPermissao() { try { await sqiIO.permissao(); } catch (e) { toast('Abra Configurações › Apps › Acesso especial › Acesso a notificações.', 7000); } },
+  async sqiInfoApp() { try { await sqiIO.infoApp(); } catch (e) { toast('Abra Configurações › Apps › TDAH na Vida Real.', 6000); } },
+  async sqiAbrir(lista, i) { const g = sqiPegar(lista, i); if (!g) return; try { await sqiIO.abrirApp(g.pkg, g.itens[0].k); } catch (e) { toast('Não consegui abrir esse app.'); } },
+  sqiArquivar(i) { const g = sqiPegar('top', i); if (!g) return; sqiArqSet(g.k, g.ultimo); render(); },
+  async sqiTarefa(lista, i) {
+    const g = sqiPegar(lista, i); if (!g) return;
+    await addTaskFromPayload(sqiPayload(g), '');
+    sqiArqSet(g.k, g.ultimo); render(); toast('Virou tarefa');
+  },
+  async sqiApagar() {
+    if (!confirm('Apagar todas as notificações capturadas? Suas tarefas não mudam.')) return;
+    try { await sqiIO.apagar(); } catch (e) { /* segue */ }
+    try { localStorage.removeItem('sqi_arq'); } catch (e) { /* segue */ }
+    if (S.sqi) S.sqi.itens = []; S.sqiTela = null; render(); toast('Capturas apagadas');
+  },
+  sqiIgnorar(i) {
+    const x = (S.sqiAppList || [])[i]; if (!x) return;
+    const o = { ...(S.settings.sqiIgn || {}) }; o[x[0]] = !sqiIgnorado(x[0]); S.settings.sqiIgn = o;
+    persist('settings', S.settings, true); render();
+  },
   async incomingAccept() {
     const inc = S.incoming; if (!inc) return;
-    const x = inc.task;
-    const t = newTaskObj(String(x.title));
-    t.what = String(x.what || ''); t.whatDone = !!t.what;
-    t.imp = x.imp === true ? true : x.imp === false ? false : null; t.urg = x.urg === true ? true : null;
-    t.deadline = /^\d{4}-\d{2}-\d{2}$/.test(x.deadline || '') ? x.deadline : '';
-    t.need = String(x.need || ''); t.when = String(x.when || '');
-    t.steps = (x.steps || []).filter(s => (s.t || '').trim()).map(s => ({ t: String(s.t), est: s.est || '', d: false }));
-    t.ready = !!t.what && t.steps.length > 0;
-    t.from = inc.de || '';
-    if (/^\d{1,2}:\d{2}$/.test(x.time || '')) t.time = x.time;
-    t.place = String(x.place || ''); t.alertMin = Number(x.alertMin) || 0;
-    t.rep = validRep(x.rep); if (t.rep) t.series = t.id;
-    const kc = x.cat ? catByName(x.cat) : null; if (kc) t.cat = kc.id;
-    S.projects.unshift(t); await db.put('projects', t); await syncTaskAlarm(t); await tidyTasks();
+    const t = await addTaskFromPayload(inc.task, inc.de);
     S.incoming = null; S.tab = 'tarefas'; S.openProject = t.id; S.editWhat = null; S.drawer = false;
     render(); window.scrollTo(0, 0); toast('Tarefa adicionada');
   },
@@ -4176,7 +4362,7 @@ const A = {
   },
 };
 window.A = A;
-window.__tdah = { setVer: v => { S.currentVer = v; S.update = cachedUpdate(); }, checkUpdate: maybeCheckUpdate, S, xpTotal, xpLevel, xpStreak, xpCoins, stepMins, discPath, calItems, ageBonus, perfectDay, waterGoal, waterToday, sleepWindow, waterPlan, trainingFor, habStreak, habWeekCount, habNorm, syncHabits, habitPlan, pageHasContent, pastSummary, dayDigest, addCompras, comprasTexto, widgetState, runWidgetAction, dosePlan, doseNotifList: N.doseNotifList, setLoud: N.setLoud, carryPlan, dosesForDay, pinnedPlan, updatePinned, pinIO, handleIncomingData, handleIncomingUri, taskPayload, taskShareText, shareLink }; // para testes
+window.__tdah = { setVer: v => { S.currentVer = v; S.update = cachedUpdate(); }, checkUpdate: maybeCheckUpdate, S, xpTotal, xpLevel, xpStreak, xpCoins, stepMins, discPath, calItems, ageBonus, perfectDay, waterGoal, waterToday, sleepWindow, waterPlan, trainingFor, habStreak, habWeekCount, habNorm, syncHabits, habitPlan, pageHasContent, pastSummary, dayDigest, addCompras, comprasTexto, widgetState, runWidgetAction, dosePlan, doseNotifList: N.doseNotifList, setLoud: N.setLoud, carryPlan, dosesForDay, pinnedPlan, updatePinned, pinIO, sqiIO, sqiBalde, sqiMontar, sqiExpira, sqiLoad, sqiPayload, handleIncomingData, handleIncomingUri, taskPayload, taskShareText, shareLink }; // para testes
 
 // ---------------- Início ----------------
 async function start() {
@@ -4195,6 +4381,7 @@ async function start() {
   if (window.matchMedia) { const mq = window.matchMedia('(prefers-color-scheme: dark)'); const onChange = () => { if ((S.settings.theme || 'auto') === 'auto') applyTheme(); }; if (mq.addEventListener) mq.addEventListener('change', onChange); }
   if (N.isNative()) {
     N.onOpenUrl(handleIncomingUri);
+    N.onCaptura(() => { if (S.tab === 'importa') later('sqi', sqiLoad, 700); });
     N.launchUrl().then(handleIncomingUri);
     await N.initFocusChannels();
     const info = await N.appInfo();
@@ -4238,6 +4425,7 @@ async function start() {
     if (S.focus && S.focus.phase === 'run') focusTick();
     if (S.rplay && S.rplay.phase === 'run') rpTick();
     if (S.tab === 'ajustes') refreshAlarmVol();
+    if (S.tab === 'importa') sqiLoad();
     if (S.dndPending) {
       S.dndPending = false;
       if (await N.dndAccess()) { S.settings.focusDnd = true; await db.put('settings', S.settings); toast('Pronto: o foco vai ligar o Não perturbe'); syncDnd(); }

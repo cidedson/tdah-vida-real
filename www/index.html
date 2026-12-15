@@ -434,6 +434,15 @@ label.small input { margin-top: 4px; }
 @media (prefers-reduced-motion: reduce) { .wbar i { transition: none; } }
 
 .pill.ro { cursor: default; }
+/* Só o que importa: entrada discreta (sem número) e cartões do resumo */
+.sqientry { display: flex; align-items: center; gap: 10px; width: 100%; background: var(--card); color: var(--ink); box-shadow: var(--shadow); border-radius: 18px; padding: 13px 16px; margin: 0 0 12px; text-align: left; }
+.sqientry svg:last-child { transform: scaleX(-1); opacity: .45; }
+.sqimain { display: block; width: 100%; background: none; color: inherit; border-radius: 0; padding: 0; min-height: 0; text-align: left; font-weight: 400; }
+.sqihead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 2px; }
+.sqihead b { font-size: 16px; font-weight: 800; }
+.sqihead .pill { font-size: 12px; padding: 2px 9px; min-height: 0; }
+.sqiprev { margin: 6px 0 0; font-size: 14px; color: var(--muted); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.linkbtn { background: none; color: var(--accent); padding: 0; min-height: 0; border-radius: 0; font-weight: 700; text-decoration: underline; display: inline; }
 label.small select { display: block; margin-top: 4px; width: 100%; }
 
 /* Fonte grande do celular: quadradinhos que não cabem viram linhas */

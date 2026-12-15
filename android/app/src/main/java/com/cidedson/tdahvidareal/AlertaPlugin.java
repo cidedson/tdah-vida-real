@@ -49,6 +49,100 @@ public class AlertaPlugin extends Plugin {
     private boolean vozPronta = false;
     private String falaPendente = null;
 
+    /** O plugin ativo, para o serviço de captura avisar o app aberto que chegou notificação nova. */
+    static volatile AlertaPlugin ativo;
+
+    @Override
+    public void load() {
+        super.load();
+        ativo = this;
+    }
+
+    static void novaCaptura() {
+        AlertaPlugin p = ativo;
+        if (p == null) return;
+        try {
+            p.notifyListeners("captura", new JSObject());
+        } catch (Exception ignored) {
+            // app fechado: a tela pega tudo quando abrir
+        }
+    }
+
+    // ---------- Só o que importa (captura de notificações) ----------
+
+    /** { permitido, ativa }: a pessoa deu acesso às notificações? o serviço está ligado agora? */
+    @PluginMethod
+    public void capturaStatus(PluginCall call) {
+        Context ctx = getContext();
+        boolean ok = CapturaService.permitido(ctx);
+        if (ok && !CapturaService.conectado) CapturaService.religar(ctx);
+        JSObject r = new JSObject();
+        r.put("permitido", ok);
+        r.put("ativa", ok && CapturaService.conectado);
+        call.resolve(r);
+    }
+
+    /** Abre Configurações > Acesso a notificações. */
+    @PluginMethod
+    public void capturaPermissao(PluginCall call) {
+        abrirConfiguracao(call, new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
+    }
+
+    /** Abre as informações do app (Android 13+: "Permitir configurações restritas" fica no menu de lá). */
+    @PluginMethod
+    public void capturaInfoApp(PluginCall call) {
+        abrirConfiguracao(call, new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getContext().getPackageName(), null)));
+    }
+
+    private void abrirConfiguracao(PluginCall call, Intent i) {
+        try {
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(i);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("Não consegui abrir a configuração: " + e.getMessage());
+        }
+    }
+
+    /** { desde (ms) } -> { itens: [...] } das últimas 72 h. */
+    @PluginMethod
+    public void capturaListar(PluginCall call) {
+        long desde = call.getData().optLong("desde", 0L);
+        JSObject r = new JSObject();
+        r.put("itens", Capturas.listar(getContext(), desde));
+        call.resolve(r);
+    }
+
+    @PluginMethod
+    public void capturaApagar(PluginCall call) {
+        Capturas.apagar(getContext());
+        call.resolve();
+    }
+
+    /** { pacote, k }: abre a conversa de origem se der; senão, o app de origem. */
+    @PluginMethod
+    public void capturaAbrirApp(PluginCall call) {
+        String pkg = call.getString("pacote", "");
+        String k = call.getString("k", "");
+        Context ctx = getActivity() != null ? getActivity() : getContext();
+        if (k != null && !k.isEmpty() && Capturas.abrirConversa(ctx, k)) {
+            call.resolve();
+            return;
+        }
+        try {
+            Intent i = pkg == null ? null : ctx.getPackageManager().getLaunchIntentForPackage(pkg);
+            if (i == null) {
+                call.reject("Esse app não abre por aqui.");
+                return;
+            }
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            ctx.startActivity(i);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("Não consegui abrir o app: " + e.getMessage());
+        }
+    }
+
     @PluginMethod
     public void criarCanais(PluginCall call) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {

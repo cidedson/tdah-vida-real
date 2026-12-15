@@ -221,6 +221,24 @@ export async function readClipboard() {
   if (isNative()) { try { const r = await Alerta.lerAreaTransferencia(); return (r && r.texto) || ''; } catch (e) { return ''; } }
   try { return await navigator.clipboard.readText(); } catch (e) { return ''; }
 }
+// ---------- Só o que importa: notificações dos outros apps (só no aparelho) ----------
+export async function capturaStatus() {
+  if (!isNative()) return { permitido: false, ativa: false, web: true };
+  try { return await Alerta.capturaStatus(); } catch (e) { return { permitido: false, ativa: false }; }
+}
+export async function capturaPermissao() { if (isNative()) await Alerta.capturaPermissao(); }
+export async function capturaInfoApp() { if (isNative()) await Alerta.capturaInfoApp(); }
+export async function capturaListar(desde = 0) {
+  if (!isNative()) return [];
+  try { const r = await Alerta.capturaListar({ desde }); return (r && r.itens) || []; } catch (e) { return []; }
+}
+export async function capturaApagar() { if (isNative()) await Alerta.capturaApagar(); }
+export async function capturaAbrirApp(pacote, k) { if (isNative()) await Alerta.capturaAbrirApp({ pacote, k: k || '' }); }
+let capturaOuvinte = null;
+export async function onCaptura(cb) {
+  if (!isNative() || capturaOuvinte) return;
+  try { capturaOuvinte = await Alerta.addListener('captura', cb); } catch (e) { /* sem evento: a tela recarrega ao abrir */ }
+}
 // Para o alarme que está tocando (abriu o app, tocou em Feito).
 export async function stopAlarm() {
   if (!isNative()) return;

@@ -2,6 +2,16 @@
 
 Cada push na `main` gera um APK em [Releases](../../releases). O número final da versão é o número do build.
 
+## 2.6 — 15 de dezembro de 2026
+
+**Só o que importa:** o celular recebe dezenas de avisos por dia; esta tela mostra só os que pedem algo de você, quando você quiser olhar.
+
+- **Captura com a sua autorização:** em Configurações › Acesso a notificações. Sem o acesso, nada muda no app. No Android 13 ou mais novo, pode ser preciso **Permitir configurações restritas** nas informações do app (a tela explica).
+- **Regras no próprio celular, sem IA:** pede ação (mensagem direta, código, entrega, segurança, conta vencendo, chamada perdida), tem prazo (fatura, consulta, reunião, datas) ou só informação. Promoção, curtida e grupo que não te chamou pelo nome não aparecem. Instagram, Facebook, TikTok, YouTube e afins já começam ignorados, e dá para mudar em **Apps ignorados**.
+- **Até 5 grupos**, por pessoa ou app ("Rita · 3 mensagens, última às 14h50"). Cada um: **Virar tarefa** (vai para as Prioridades com o prazo citado), **Arquivar** ou toque para abrir a conversa de origem. Mensagem nova depois de arquivar traz o grupo de volta.
+- **Nunca vira cobrança:** nenhuma notificação, número ou sequência. Só informação some em 24 h; o resto em 72 h ou no prazo citado. Se não há nada importante, a tela diz só isso.
+- **Privacidade:** tudo fica numa pasta do app fora de qualquer backup. **Apagar capturas** limpa tudo.
+
 ## 2.5 — 29 de novembro de 2026
 
 Widgets na tela inicial.
