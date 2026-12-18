@@ -460,3 +460,68 @@ ${contextText}`;
   input.passos = input.passos.filter(x => x && String(x.texto || '').trim()).map(x => ({ texto: String(x.texto).trim(), minutos: Math.max(1, Math.round(Number(x.minutos) || 10)) }));
   return input;
 }
+
+// ---------- Despejar a cabeça: o descarrego vira tarefas com horário e passos ----------
+const DESPEJO_TOOL = {
+  name: 'organizar_despejo',
+  description: 'Devolve o descarrego mental organizado em tarefas e ideias.',
+  input_schema: {
+    type: 'object',
+    properties: {
+      tarefas: {
+        type: 'array', description: 'Uma por coisa a fazer, na ordem em que a pessoa falou. No máximo 12.',
+        items: {
+          type: 'object',
+          properties: {
+            titulo: { type: 'string', description: 'Verbo + objeto, curto (até 60 letras). Ex.: "Ligar para o dentista".' },
+            data: { type: 'string', description: 'AAAA-MM-DD só se a pessoa disse o dia (hoje, amanhã, sexta, 20/12). Senão, vazio.' },
+            hora: { type: 'string', description: 'HH:MM só se a pessoa disse o horário. Senão, vazio.' },
+            importante: { type: 'boolean', description: 'Conta para a vida, a saúde, o trabalho ou alguém que depende.' },
+            urgente: { type: 'boolean', description: 'Tem prazo até amanhã ou consequência imediata.' },
+            passos: {
+              type: 'array', description: 'Só para tarefa grande: 2 a 6 passos de 5 a 25 min, com verbo e objeto físico. Tarefa simples: vazio.',
+              items: { type: 'object', properties: { texto: { type: 'string' }, minutos: { type: 'number' } }, required: ['texto', 'minutos'] },
+            },
+          },
+          required: ['titulo'],
+        },
+      },
+      ideias: { type: 'array', items: { type: 'string' }, description: 'O que não é tarefa: ideia solta, coisa para lembrar sem data. Desabafo puro fica de fora.' },
+    },
+    required: ['tarefas'],
+  },
+};
+
+export async function organizarDespejo({ provider, apiKey, model, now, texto, cats = [] }) {
+  const sys = `Você organiza o descarrego mental de uma pessoa com TDAH, dentro do app "TDAH na Vida Real". Responda SÓ chamando a ferramenta organizar_despejo, em português do Brasil.
+Regras: não invente tarefa que a pessoa não disse; junte repetidas; sentimento e desabafo não viram tarefa; título curto com verbo; data e hora só se foram ditas (converta "amanhã", "sexta" e "20/12" para AAAA-MM-DD a partir de agora); passos só para o que é grande.
+Agora: ${now}.${cats.length ? `\nCategorias da pessoa: ${cats.join(', ')}.` : ''}`;
+  const prompt = `Descarrego:\n${texto}`;
+  let input;
+  if (provider === 'gemini') {
+    const decl = [{ functionDeclarations: [{ name: DESPEJO_TOOL.name, description: DESPEJO_TOOL.description, parameters: toGeminiSchema(DESPEJO_TOOL.input_schema) }] }];
+    const extra = { toolConfig: { functionCallingConfig: { mode: 'ANY', allowedFunctionNames: [DESPEJO_TOOL.name] } } };
+    const contents = [{ role: 'user', parts: [{ text: prompt }] }];
+    const fallback = /lite/i.test(model) ? 'gemini-flash-latest' : 'gemini-flash-lite-latest';
+    let data;
+    try { data = await withRetry(() => callGemini({ apiKey, model, systemText: sys, contents, tools: decl, extra })); }
+    catch (e) { if (!e.busy) throw e; data = await withRetry(() => callGemini({ apiKey, model: fallback, systemText: sys, contents, tools: decl, extra }), 2); }
+    const parts = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
+    const call = parts.find(x => x.functionCall);
+    input = call && call.functionCall.args;
+  } else {
+    const data = await withRetry(() => callClaude({ apiKey, model, system: sys, messages: [{ role: 'user', content: prompt }], tools: [DESPEJO_TOOL], extra: { tool_choice: { type: 'tool', name: DESPEJO_TOOL.name } }, maxTokens: 2000 }));
+    const use = (data.content || []).find(b => b.type === 'tool_use');
+    input = use && use.input;
+  }
+  if (!input || !Array.isArray(input.tarefas)) throw new Error('A IA não devolveu a lista. Tente de novo.');
+  const tarefas = input.tarefas.filter(t => t && String(t.titulo || '').trim()).slice(0, 12).map(t => ({
+    titulo: String(t.titulo).trim().slice(0, 90),
+    data: /^\d{4}-\d{2}-\d{2}$/.test(t.data || '') ? t.data : '',
+    hora: /^\d{1,2}:\d{2}$/.test(t.hora || '') ? t.hora.padStart(5, '0') : '',
+    importante: t.importante === true, urgente: t.urgente === true,
+    passos: (Array.isArray(t.passos) ? t.passos : []).filter(p => p && String(p.texto || '').trim()).slice(0, 8).map(p => ({ texto: String(p.texto).trim(), minutos: Math.max(1, Math.round(Number(p.minutos) || 10)) })),
+  }));
+  const ideias = (Array.isArray(input.ideias) ? input.ideias : []).map(x => String(x || '').trim()).filter(Boolean).slice(0, 12);
+  return { tarefas, ideias };
+}

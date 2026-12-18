@@ -2,6 +2,19 @@
 
 Cada push na `main` gera um APK em [Releases](../../releases). O número final da versão é o número do build.
 
+## 2.7 — 18 de dezembro de 2026
+
+Mais aconchego, inspirado no Pirilampo: um personagem, respiração, sons e descarregar a cabeça por voz.
+
+- **Cuca:** um cérebro fofinho com pés, mãos e um tênis de cada cor. Fica no topo de Pontos e no lugar do troféu. Cresce com o nível: broto no 3, cachecol no 6, estrelas no 10. Comemora quando você conclui algo, põe fone no Foco e dorme à noite. Nunca fica triste nem cobra nada. Dá para trocar o nome.
+- **Cenários:** Floresta de graça; Praia (60), Noite estrelada (80), Jardim (100) e Espaço (150) com as moedas das recompensas.
+- **Respirar** (menu ☰): Acalmar, Focar ou Desacelerar, 1, 3 ou 5 minutos. A Cuca enche e esvazia, e o celular vibra de leve para puxar o ar. Uma por dia vale +3 pontos.
+- **Sons de foco:** chuva, rio, floresta ou ruído marrom, gerados no celular, com volume. Começam com o bloco e param na pausa e no fim.
+- **Descarregar a cabeça:** o atalho **Descarregar** abre uma tela própria. Fale ou escreva tudo, toque em **Organizar em tarefas**, desmarque o que não serve e adicione. Com a IA, ela acha dia, horário, importância e fatia o que é grande; sem a IA, o app separa frase por frase.
+- **Ritmo sem culpa:** até 2 dias seguidos sem nada não mudam o seu ritmo, nem nos pontos nem nos hábitos de todo dia. "Dias seguidos" virou "dias no ritmo".
+- **Correção:** o link "Ver como disco" do Foco voltou ao estilo certo (a 2.6 tinha mudado sem querer).
+- **Instalar:** como na 2.6, desligue **Verificar apps com o Play Protect** para instalar e religue depois.
+
 ## 2.6 — 15 de dezembro de 2026
 
 **Só o que importa:** o celular recebe dezenas de avisos por dia; esta tela mostra só os que pedem algo de você, quando você quiser olhar.

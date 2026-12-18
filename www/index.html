@@ -442,7 +442,34 @@ label.small input { margin-top: 4px; }
 .sqihead b { font-size: 16px; font-weight: 800; }
 .sqihead .pill { font-size: 12px; padding: 2px 9px; min-height: 0; }
 .sqiprev { margin: 6px 0 0; font-size: 14px; color: var(--muted); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
-.linkbtn { background: none; color: var(--accent); padding: 0; min-height: 0; border-radius: 0; font-weight: 700; text-decoration: underline; display: inline; }
+.linkin { background: none; color: var(--accent); padding: 0; min-height: 0; border-radius: 0; box-shadow: none; font-weight: 700; text-decoration: underline; display: inline; }
+/* 2.7: Cuca, cenários, respiração, sons, despejar */
+.xpchip .cucamini { width: 22px; height: 22px; margin: -4px -2px -4px -4px; }
+.cucacard { padding-top: 12px; }
+.cucacena { position: relative; height: 190px; border-radius: 18px; overflow: hidden; }
+.cucacena .cenario { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cucafig { position: absolute; left: 50%; bottom: 2px; transform: translateX(-50%); line-height: 0; }
+.cucanome { font-weight: 800; font-size: 17px; }
+.cenas { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; scroll-snap-type: x mandatory; }
+.cena { flex: 0 0 112px; display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 6px; border-radius: 14px; background: var(--card); color: var(--ink); box-shadow: inset 0 0 0 2px transparent; text-align: left; min-height: 0; scroll-snap-align: start; font-weight: 400; }
+.cena.on { box-shadow: inset 0 0 0 2px var(--accent); }
+.cena[disabled] { opacity: .55; }
+.cena span { display: flex; flex-direction: column; line-height: 1.25; }
+.cenamini { width: 100%; height: 58px; border-radius: 10px; display: block; }
+.cucapop { position: fixed; left: 50%; bottom: 96px; z-index: 60; pointer-events: none; transform: translateX(-50%); animation: cucapop 1.8s ease-out forwards; line-height: 0; }
+@keyframes cucapop { 0% { opacity: 0; transform: translate(-50%, 40px) scale(.7); } 18% { opacity: 1; transform: translate(-50%, 0) scale(1.05); } 30% { transform: translate(-50%, 0) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -24px) scale(1); } }
+.respops { display: flex; flex-direction: column; gap: 8px; }
+.respop { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; background: var(--card); color: var(--ink); box-shadow: inset 0 0 0 2px var(--line, rgba(0,0,0,.08)); border-radius: 14px; padding: 12px 14px; font-weight: 400; min-height: 0; }
+.respop b { font-size: 16px; }
+.respop.on { box-shadow: inset 0 0 0 2px var(--accent); }
+.respstage { position: relative; height: 300px; display: flex; align-items: center; justify-content: center; margin: 4px 0 6px; }
+.resphalo { position: absolute; width: 250px; height: 250px; border-radius: 50%; background: radial-gradient(circle, rgba(111,194,184,.38), rgba(111,194,184,.08) 70%, transparent 72%); }
+.respcuca { position: relative; line-height: 0; }
+.resptxt { text-align: center; font-size: 24px; font-weight: 800; margin: 0; min-height: 32px; }
+.respseg { text-align: center; font-size: 44px; font-weight: 800; color: var(--accent); margin: 0; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.micbig { width: 100%; min-height: 64px; margin: 14px 0 10px; font-size: 18px; display: flex; align-items: center; justify-content: center; gap: 10px; border-radius: 32px; }
+.somvol { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.somvol input { flex: 1; }
 label.small select { display: block; margin-top: 4px; width: 100%; }
 
 /* Fonte grande do celular: quadradinhos que não cabem viram linhas */
