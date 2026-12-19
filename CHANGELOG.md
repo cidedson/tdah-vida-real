@@ -16,6 +16,9 @@ Visual novo, remédios e água separados e hábitos que se marcam sozinhos.
 - **Rotina em dias úteis ou no fim de semana:** o lembrete pode ser todo dia, dias úteis, fim de semana ou um dia da semana.
 - **Disco de tempo (estilo Time Timer):** o bloco de foco agora abre no disco que diminui. O anel continua em **Ver como anel**.
 - **Travou? Só 5 min:** no Foco, no card Agora e na tarefa. O disco mostra só o tempo; no fim aparece **5 minutos passaram**, com **Seguir no foco**, **+10 min** ou **Parar aqui**. Sem pergunta de "terminou?", sem aviso cobrando depois, sem número vermelho nem sequência.
+- **Reportar resposta da IA:** cada resposta do assistente tem o botão **Reportar resposta**, para avisar o desenvolvedor sem sair do app.
+- **Só o que importa:** o aviso antes de liberar o acesso diz o que é lido, para quê e por quanto tempo, com link para a política de privacidade.
+- **Preparação para a Play Store:** o build também gera o pacote `.aab` da loja. Instalado pela Play, o app atualiza pela própria loja.
 - **Instalar:** como na 2.6, desligue **Verificar apps com o Play Protect** para instalar e religue depois.
 
 ## 2.7 — 18 de dezembro de 2026

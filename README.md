@@ -136,7 +136,9 @@ Por padrão, o assistente não recebe os nomes dos remédios nem os itens do "Co
 - **Tarefa compartilhada:** o conteúdo vai dentro do link, depois do `#`, parte que o navegador não envia a nenhum servidor. O site `cidedson.github.io` só faz a ponte para abrir o app.
 - **Aviso de versão nova:** uma vez por dia o app pergunta ao GitHub qual é a última versão. Nenhum dado seu vai junto, e dá para desligar em Ajustes › Sobre o app.
 - **Só o que importa:** as notificações capturadas ficam numa pasta do app fora de qualquer backup, por no máximo 3 dias. Nada vai para a IA nem para o Drive. **Apagar capturas** limpa tudo na hora, e tirar o acesso em Configurações desliga a captura.
+- **Reportar resposta da IA:** se você reportar, vai ao desenvolvedor só o texto daquela resposta, o motivo e a versão do app.
 - **O que nunca sai:** a chave de API.
+- Política completa: [cidedson.github.io/como-usar/privacidade.html](https://cidedson.github.io/como-usar/privacidade.html).
 - Também dá para exportar e importar um backup em JSON por Ajustes.
 
 ## Como funciona por dentro
