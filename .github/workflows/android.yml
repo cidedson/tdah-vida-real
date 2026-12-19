@@ -111,6 +111,8 @@ jobs:
         with:
           tag_name: v${{ env.APP_VERSION }}.${{ env.BUILD }}
           name: TDAH Vida Real ${{ env.APP_VERSION }}.${{ env.BUILD }}
-          files: tdah-vida-real.apk
+          files: |
+            tdah-vida-real.apk
+            tdah-vida-real-*.aab
           body_path: release_notes.md
           make_latest: true
