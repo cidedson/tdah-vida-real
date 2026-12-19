@@ -662,6 +662,7 @@ function welcomeCard() {
 // ---------------- Aviso de versão nova ----------------
 const hasUpdate = () => !!(S.currentVer && S.update && isNewer(S.update.version, S.currentVer));
 async function maybeCheckUpdate(force = false) {
+  if (S.daPlay) { if (force) toast('As atualizações chegam pela Play Store.'); return; }
   if (!force && S.settings.updateCheck === false) return;
   if (!S.currentVer) { if (force) toast('A procura por versão nova funciona no app Android.'); return; }
   if (force) { S.updateBusy = true; render(); }
@@ -677,7 +678,7 @@ async function maybeCheckUpdate(force = false) {
   S.updateBusy = false; render();
 }
 function updateCard() {
-  if (!hasUpdate() || S.settings.updateCheck === false) return '';
+  if (S.daPlay || !hasUpdate() || S.settings.updateCheck === false) return '';
   const u = S.update, snooze = (S.settings.updateSnooze || {})[u.version];
   if (snooze && Date.now() < snooze) return '';
   return `<div class="hero upd"><p class="eyebrow">Versão nova</p><p class="bigname">TDAH na Vida Real ${h(u.version)}</p>
@@ -1934,9 +1935,9 @@ function scrAssistente() {
       <button class="mt" style="width:100%" onclick="A.saveKey()">Salvar chave</button></div></main>` };
   }
   const msgs = S.chat.display;
-  const list = msgs.map(m => m.role === 'user'
+  const list = msgs.map((m, i) => m.role === 'user'
     ? `<div class="bubble me">${m.img ? `<img class="chatimg" src="${m.img}" alt="Foto enviada">` : ''}${md(m.text)}</div>`
-    : `<div class="bubble ai">${md(m.text || '…')}${(m.actions || []).length ? `<div class="mt">${m.actions.map(x => `<span class="tag" style="margin:2px 4px 2px 0">✓ ${h(x)}</span>`).join('')}</div>` : ''}${m.err && m === msgs[msgs.length - 1] && !S.sending ? `<div class="mt"><button class="ghost mini" onclick="A.retrySend()">Tentar de novo</button></div>` : ''}</div>`).join('');
+    : `<div class="bubble ai">${md(m.text || '…')}${(m.actions || []).length ? `<div class="mt">${m.actions.map(x => `<span class="tag" style="margin:2px 4px 2px 0">✓ ${h(x)}</span>`).join('')}</div>` : ''}${m.err && m === msgs[msgs.length - 1] && !S.sending ? `<div class="mt"><button class="ghost mini" onclick="A.retrySend()">Tentar de novo</button></div>` : ''}${m.text && !m.err ? reportarIA(m, i) : ''}</div>`).join('');
   const empty = !msgs.length ? `<div class="card"><p style="margin:0;font-weight:800">Fale ou escreva o que está rolando.</p><p class="hint mt" style="margin-bottom:0">Ele vê sua agenda, a página de hoje, as rotinas, o kit e os lembretes. Pode criar e fatiar tarefas na matriz, marcar passos, montar as 3 do dia, criar lembretes e organizar o seu descarrego.</p></div>` : '';
   const thinking = S.sending ? '<div class="bubble ai"><span class="muted">Pensando…</span></div>' : '';
   const dis = S.sending ? 'disabled' : '';
@@ -2166,7 +2167,34 @@ function moodSettingsCard() {
 const TONES = [['direto', 'Direto'], ['encorajador', 'Encorajador'], ['humor', 'Bem-humorado']];
 
 const REPO_URL = 'https://github.com/cidedson/tdah-vida-real';
+const PRIVACIDADE_URL = 'https://cidedson.github.io/como-usar/privacidade.html';
+// ---------------- Reportar resposta da IA ----------------
+// Exigência da Google Play para apps com IA: reportar sem sair do app. Vai para um Formulário Google
+// (REPORT_FORM: link .../formResponse e os campos entry.N). Sem formulário configurado, abre o e-mail.
+const REPORT_FORM = { url: '', resposta: '', motivo: '', versao: '' };
+const REPORT_EMAIL = ''; // e-mail de contato do desenvolvedor (o mesmo da ficha da Play Store)
+const REPORT_MOTIVOS = ['Ofensiva ou inadequada', 'Errada ou perigosa', 'Outro motivo'];
+function reportarIA(m, i) {
+  if (m.reportado) return '<p class="small muted" style="margin:8px 0 0">Obrigado. Resposta reportada.</p>';
+  if (S.reportando !== i) return `<button class="linkin repia" onclick="A.reportarIA(${i})">Reportar resposta</button>`;
+  return `<div class="repbox"><p class="small" style="margin:0 0 6px;font-weight:700">O que tem de errado?</p><div class="pills">${REPORT_MOTIVOS.map((r, k) => `<button class="pill ${S.reportMotivo === k ? 'on' : ''}" onclick="A.reportMotivo(${k})">${r}</button>`).join('')}</div>
+    <div class="row mt" style="gap:8px"><button class="grow" onclick="A.reportEnviar(${i})" ${S.reportMotivo == null ? 'disabled' : ''}>Enviar</button><button class="ghost grow" onclick="A.reportarIA(null)">Cancelar</button></div>
+    <p class="small muted" style="margin:6px 0 0">Vai só o texto desta resposta, o motivo e a versão do app.</p></div>`;
+}
+async function enviarReport(texto, motivo) {
+  const versao = S.appVersion || VERSION;
+  if (REPORT_FORM.url) {
+    const f = new URLSearchParams({ [REPORT_FORM.resposta]: String(texto).slice(0, 4000), [REPORT_FORM.motivo]: motivo, [REPORT_FORM.versao]: versao });
+    await fetch(REPORT_FORM.url, { method: 'POST', mode: 'no-cors', body: f });
+    return true;
+  }
+  if (!REPORT_EMAIL) throw new Error('sem destino');
+  const corpo = `Motivo: ${motivo}\nVersão: ${versao}\n\nResposta:\n${String(texto).slice(0, 1500)}`;
+  window.open(`mailto:${REPORT_EMAIL}?subject=${encodeURIComponent('Resposta da IA reportada')}&body=${encodeURIComponent(corpo)}`, '_system');
+  return true;
+}
 function updateLine() {
+  if (S.daPlay) return `<div class="setrow" style="border-top:1px solid var(--line);margin-bottom:8px"><div class="lb">Atualizações<div class="small" style="font-weight:500">Chegam pela Play Store</div></div></div>`;
   const on = S.settings.updateCheck !== false;
   const lc = lastChecked();
   const st = hasUpdate() ? `<b style="color:var(--accent-ink)">Versão ${h(S.update.version)} disponível.</b> <a href="${h(S.update.url)}" target="_blank" rel="noopener" style="font-weight:700">Baixar</a>`
@@ -2182,7 +2210,8 @@ function aboutCard() {
     <p class="hint">Guia, planner, rotinas e assistente para quem tem TDAH. Sem conta e sem servidor: tudo fica neste celular, e o backup vai para o seu Google Drive.</p>
     <p class="hint">O app ajuda a organizar a rotina, mas não substitui avaliação nem acompanhamento médico ou psicológico. Em crise, ligue 188 (CVV) ou 192 (SAMU).</p>
     <p class="small" style="margin:0 0 6px">Aprenda a usar cada função: ${ext(TUTORIAL_URL, 'tutorial guiado')}</p>
-    <p class="small" style="margin:0 0 6px">Código, novidades e versões: ${ext(REPO_URL, 'GitHub')} · ${ext(REPO_URL + '/releases', 'baixar a última versão')}</p>
+    <p class="small" style="margin:0 0 6px">${S.daPlay ? `Novidades: ${ext(REPO_URL + '/blob/main/CHANGELOG.md', 'o que mudou')}` : `Código, novidades e versões: ${ext(REPO_URL, 'GitHub')} · ${ext(REPO_URL + '/releases', 'baixar a última versão')}`}</p>
+    <p class="small" style="margin:0 0 6px">${ext(PRIVACIDADE_URL, 'Política de privacidade')}</p>
     <p class="small" style="margin:0">Feito com Capacitor. Fonte Plus Jakarta Sans (licença SIL OFL 1.1).</p></div>`;
 }
 function scrAjustes() {
@@ -3260,8 +3289,9 @@ async function sqiLoad() {
 }
 function sqiSetup() {
   return `<div class="card"><p style="margin:0 0 8px">Seu celular recebe dezenas de avisos por dia. Aqui eu leio as notificações dos outros apps e, quando <b>você</b> abrir esta tela, mostro só o que pede ação ou tem prazo. O resto some sozinho.</p>
-    <p class="small" style="margin:0 0 12px">Nada sai do celular. Esta função não manda aviso nenhum nem fica contando nada. Dá para desligar quando quiser.</p>
-    <button style="width:100%" onclick="A.sqiPermissao()">Dar acesso às notificações</button>
+    <p class="small" style="margin:0 0 8px"><b>O que é lido:</b> o nome do app, o título e o texto de cada notificação. <b>Para quê:</b> separar, no próprio celular, o que pede ação ou tem prazo. <b>Por quanto tempo:</b> até 3 dias, numa pasta fora do backup.</p>
+    <p class="small" style="margin:0 0 12px">Nada sai do celular: não vai para a IA, para o Drive nem para ninguém. Esta função não manda aviso nem fica contando nada. Dá para desligar quando quiser. ${`<a href="${PRIVACIDADE_URL}" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700">Política de privacidade ↗</a>`}</p>
+    <button style="width:100%" onclick="A.sqiPermissao()">Concordo, dar acesso às notificações</button>
     <p class="small" style="margin:12px 0 6px">Na lista, ligue <b>TDAH na Vida Real</b>. Se a opção estiver cinza (Android 13 ou mais novo): abra as informações do app, toque nos 3 pontinhos, em <b>Permitir configurações restritas</b>, e tente de novo.</p>
     <button class="ghost mini" onclick="A.sqiInfoApp()">Abrir informações do app</button></div>`;
 }
@@ -3798,6 +3828,13 @@ const A = {
   async moodReset() { S.page.mood = null; await savePage(); render(); },
   async updateLater() { const u = S.update; if (!u) return; S.settings.updateSnooze = { ...(S.settings.updateSnooze || {}), [u.version]: Date.now() + 3 * DAY }; await db.put('settings', S.settings); render(); toast('Aviso de novo em 3 dias. A versão também fica em Ajustes › Sobre o app.'); },
   checkUpdateNow() { return maybeCheckUpdate(true); },
+  reportarIA(i) { S.reportando = i; S.reportMotivo = null; render(); },
+  reportMotivo(k) { S.reportMotivo = k; render(); },
+  async reportEnviar(i) {
+    const m = S.chat.display[i]; if (!m || S.reportMotivo == null) return;
+    try { await enviarReport(m.text, REPORT_MOTIVOS[S.reportMotivo]); m.reportado = true; S.reportando = null; render(); toast('Resposta reportada. Obrigado.'); }
+    catch (e) { toast('Não consegui enviar agora. Tente de novo.'); }
+  },
   async toggleUpdateCheck() { S.settings.updateCheck = S.settings.updateCheck === false; await db.put('settings', S.settings); render(); if (S.settings.updateCheck !== false) maybeCheckUpdate(); },
   async setTone(k) { S.settings.aiTone = k; await db.put('settings', S.settings); render(); toast(`Tom: ${TONES.find(x => x[0] === k)[1]}`); },
   async setWeekOpt() { S.settings.weekSummary = S.settings.weekSummary === false; await db.put('settings', S.settings); await scheduleWeekNotif(); render(); },
@@ -4786,6 +4823,7 @@ async function start() {
     await N.initFocusChannels();
     const info = await N.appInfo();
     if (info) { S.appVersion = `${info.version} (build ${info.build})`; S.currentVer = info.version; }
+    S.daPlay = (await N.origemInstalacao()) === 'com.android.vending';
     maybeAutoBackup(24 * 3600000);
     await N.initDoseNotifications(onDoseAction);
     S.exact = await N.exactAlarmStatus();

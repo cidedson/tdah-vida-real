@@ -71,6 +71,23 @@ public class AlertaPlugin extends Plugin {
     // ---------- Só o que importa (captura de notificações) ----------
 
     /** { permitido, ativa }: a pessoa deu acesso às notificações? o serviço está ligado agora? */
+    /** De onde o app foi instalado (com.android.vending = Play Store). */
+    @PluginMethod
+    public void origem(PluginCall call) {
+        String inst = null;
+        try {
+            Context ctx = getContext();
+            if (Build.VERSION.SDK_INT >= 30) {
+                inst = ctx.getPackageManager().getInstallSourceInfo(ctx.getPackageName()).getInstallingPackageName();
+            } else {
+                inst = ctx.getPackageManager().getInstallerPackageName(ctx.getPackageName());
+            }
+        } catch (Exception e) { /* sem informação de origem */ }
+        JSObject r = new JSObject();
+        r.put("instalador", inst == null ? "" : inst);
+        call.resolve(r);
+    }
+
     @PluginMethod
     public void capturaStatus(PluginCall call) {
         Context ctx = getContext();

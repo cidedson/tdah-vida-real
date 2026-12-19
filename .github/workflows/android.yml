@@ -15,6 +15,10 @@ on:
 # para o Android aceitar a atualização por cima).
 env:
   APP_VERSION: "2.8"
+  # APK público no GitHub Releases. Quando o app estiver na Play Store, crie a variável
+  # GITHUB_APK = nao em Settings › Secrets and variables › Actions › Variables: o build segue
+  # gerando o AAB para a loja, mas para de publicar o APK.
+  GITHUB_APK: ${{ vars.GITHUB_APK || 'sim' }}
 
 jobs:
   build:
@@ -75,16 +79,26 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon --stacktrace
+          ./gradlew assembleRelease bundleRelease --no-daemon --stacktrace
           cp app/build/outputs/apk/release/app-release.apk ../tdah-vida-real.apk
+          cp app/build/outputs/bundle/release/app-release.aab "../tdah-vida-real-${APP_VERSION}.${BUILD}.aab"
+
+      - name: Guardar o AAB para a Play Store
+        uses: actions/upload-artifact@v4
+        with:
+          name: tdah-vida-real-aab
+          path: tdah-vida-real-*.aab
+          retention-days: 30
 
       - name: Guardar o APK no build
+        if: env.GITHUB_APK != 'nao'
         uses: actions/upload-artifact@v4
         with:
           name: tdah-vida-real-apk
           path: tdah-vida-real.apk
 
       - name: Notas da versão (do CHANGELOG.md)
+        if: env.GITHUB_APK != 'nao'
         run: |
           awk -v v="## ${APP_VERSION} " 'index($0, v) == 1 { f = 1; next } /^## / { if (f) exit } f' CHANGELOG.md > release_notes.md
           [ -s release_notes.md ] || echo "Versão ${APP_VERSION}." > release_notes.md
@@ -92,7 +106,7 @@ jobs:
           cat release_notes.md
 
       - name: Publicar em Releases (link direto para baixar no celular)
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && env.GITHUB_APK != 'nao'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ env.APP_VERSION }}.${{ env.BUILD }}

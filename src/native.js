@@ -441,6 +441,11 @@ export async function setBars(dark) {
 // ---------- Bloco de foco: avisos com som ----------
 // Canais criados no Android (AlertaPlugin): "foco" (som normal), "foco_alarme" (toca no silencioso), "foco_mudo" (só vibra).
 const Alerta = registerPlugin('Alerta');
+// De onde o app foi instalado: 'com.android.vending' = Play Store (aí as atualizações vêm só pela loja).
+export async function origemInstalacao() {
+  if (!isNative()) return '';
+  try { const r = await Alerta.origem(); return (r && r.instalador) || ''; } catch (e) { return ''; }
+}
 export async function initFocusChannels() {
   if (!isNative()) return;
   try { await Alerta.criarCanais(); } catch (e) { /* segue com o canal padrão */ }
