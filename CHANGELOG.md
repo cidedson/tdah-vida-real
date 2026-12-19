@@ -2,6 +2,22 @@
 
 Cada push na `main` gera um APK em [Releases](../../releases). O número final da versão é o número do build.
 
+## 2.8 — 18 de dezembro de 2026
+
+Visual novo, remédios e água separados e hábitos que se marcam sozinhos.
+
+- **Ícone da Cuca:** o app ganhou ícone próprio (a Cuca no verde) e abertura no creme. No Android 13 ou mais novo, o ícone acompanha as cores do sistema se você ligar os ícones temáticos.
+- **Estilo Aconchegante (padrão):** bege e verde, com a Cuca num cenário no topo do Hoje dizendo como está o dia. Em Ajustes › Aparência › **Estilo** também tem Clássico (o de antes), Colorido (remédios, água, prioridades e agenda com uma cor cada) e Noite (sempre escuro).
+- **Remédios e Água separados:** cada um com a sua tela. Remédios fica na barra de baixo; Água fica no menu ☰ e no atalho de litros do Hoje.
+- **Copos:** + 200, 250, 300, 500 e 750 mL, e **Outro** para um tamanho seu. O último usado fica em destaque. Dá para trocar os botões em **Botões de copo**.
+- **Tudo no Meu dia:** remédios e copos de água aparecem junto com a agenda e as prioridades, na ordem da hora. Marque ali mesmo.
+- **Hábito que se marca sozinho:** concluiu "Treinar na academia" na agenda, numa tarefa, nas prioridades ou numa rotina, o hábito Academia é marcado (vale treino, musculação, crossfit, ler, meditar, caminhar, correr, alongar, inglês). Em Editar, desligue ou escolha as palavras.
+- **Virar hábito?** O que você faz em 4 dos últimos 7 dias vira sugestão no Hoje e em Hábitos. **Agora não** some por 30 dias.
+- **Rotina em dias úteis ou no fim de semana:** o lembrete pode ser todo dia, dias úteis, fim de semana ou um dia da semana.
+- **Disco de tempo (estilo Time Timer):** o bloco de foco agora abre no disco que diminui. O anel continua em **Ver como anel**.
+- **Travou? Só 5 min:** no Foco, no card Agora e na tarefa. O disco mostra só o tempo; no fim aparece **5 minutos passaram**, com **Seguir no foco**, **+10 min** ou **Parar aqui**. Sem pergunta de "terminou?", sem aviso cobrando depois, sem número vermelho nem sequência.
+- **Instalar:** como na 2.6, desligue **Verificar apps com o Play Protect** para instalar e religue depois.
+
 ## 2.7 — 18 de dezembro de 2026
 
 Mais aconchego, inspirado no Pirilampo: um personagem, respiração, sons e descarregar a cabeça por voz.

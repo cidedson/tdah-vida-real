@@ -7,7 +7,7 @@
   <img alt="Sem conta e sem servidor" src="https://img.shields.io/badge/dados-no%20celular-2f7d6d?style=for-the-badge">
 </p>
 
-# TDAH na Vida Real
+# <img src="docs/icone.png" width="44" alt="" align="top"> TDAH na Vida Real
 
 App Android para tirar a rotina da cabeça. Ele lembra dos remédios e da água (até no silencioso), ajuda a decidir o que fazer primeiro, transforma tarefa grande em passos de minutos, guia a rotina passo a passo e segura o foco por 25 minutos. O assistente de IA é opcional.
 
@@ -21,7 +21,7 @@ Sem conta e sem servidor: os dados ficam no celular, e o backup vai para o Googl
 
 <table>
   <tr>
-    <td align="center" width="33%"><img src="docs/telas/hoje.png" width="230" alt="Tela Hoje com o card Agora, ações rápidas, humor e o Meu dia com os atalhos de remédios, água, hábitos e semana"><br><sub><b>Hoje</b>: o dia num olhar</sub></td>
+    <td align="center" width="33%"><img src="docs/telas/hoje.png" width="230" alt="Tela Hoje no estilo Aconchegante com a Cuca no cenário, o card Próximo, o resumo da manhã e os atalhos"><br><sub><b>Hoje</b>: o dia num olhar</sub></td>
     <td align="center" width="33%"><img src="docs/telas/captura.png" width="230" alt="Captura mágica lendo dentista sexta 15h no centro"><br><sub><b>Captura mágica</b>: escreve do seu jeito</sub></td>
     <td align="center" width="33%"><img src="docs/telas/matriz.png" width="230" alt="Matriz de prioridades com filtro por categoria"><br><sub><b>Prioridades</b>: matriz com categorias</sub></td>
   </tr>
@@ -32,8 +32,8 @@ Sem conta e sem servidor: os dados ficam no celular, e o backup vai para o Googl
   </tr>
   <tr>
     <td align="center"><img src="docs/telas/semana.png" width="230" alt="Resumo da semana com tarefas concluídas, 3 do dia, remédios, humor, foco e hábitos"><br><sub><b>Resumo da semana</b></sub></td>
-    <td align="center"><img src="docs/telas/remedios.png" width="230" alt="Remédios e água com o próximo horário e os botões Feito e Lembrar em 15 min"><br><sub><b>Remédios e água</b> com aviso</sub></td>
-    <td align="center"><img src="docs/telas/hoje-escuro.png" width="230" alt="Tela Hoje no tema escuro"><br><sub><b>Tema escuro</b> ou automático</sub></td>
+    <td align="center"><img src="docs/telas/remedios.png" width="230" alt="Remédios com o próximo horário e os botões Feito e Lembrar em 15 min"><br><sub><b>Remédios</b> com aviso</sub></td>
+    <td align="center"><img src="docs/telas/primeiro-passo.png" width="230" alt="Primeiro passo de 5 minutos com o disco de tempo diminuindo"><br><sub><b>Travou? Só 5 min</b> no disco</sub></td>
   </tr>
   <tr>
     <td align="center"><img src="docs/telas/rotina-guiada.png" width="230" alt="Rotina guiada mostrando o passo 3 de 7 com um disco de tempo e os próximos passos"><br><sub><b>Rotina guiada</b>, um passo por vez</sub></td>
@@ -41,8 +41,8 @@ Sem conta e sem servidor: os dados ficam no celular, e o backup vai para o Googl
     <td align="center"><img src="docs/telas/pontos.png" width="230" alt="Pontos e recompensas com nível 3, dias seguidos, moedas e recompensas"><br><sub><b>Pontos e recompensas</b></sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/telas/habitos.png" width="230" alt="Hábitos: Academia 5x por semana com 2 semanas seguidas e Alongar todo dia com o calendário do mês"><br><sub><b>Hábitos</b> com meta e mapa do mês</sub></td>
-    <td align="center"><img src="docs/telas/agua.png" width="230" alt="Água de hoje com a meta pelo peso, plano automático de copos e o aviso do treino"><br><sub><b>Meta de água</b> automática</sub></td>
+    <td align="center"><img src="docs/telas/habitos.png" width="230" alt="Hábitos com a sugestão Virar hábito? e os hábitos Academia e Alongar"><br><sub><b>Hábitos</b> com meta e mapa do mês</sub></td>
+    <td align="center"><img src="docs/telas/agua.png" width="230" alt="Tela Água com a meta pelo peso e os botões de copo de 200 a 750 mL"><br><sub><b>Água</b> com copos do seu tamanho</sub></td>
     <td align="center"><img src="docs/telas/silencioso.png" width="230" alt="Tocar no silencioso com o volume de alarme e o horário de dormir"><br><sub><b>Volume de alarme</b> e horário de dormir</sub></td>
   </tr>
   <tr>
@@ -56,14 +56,14 @@ Sem conta e sem servidor: os dados ficam no celular, e o backup vai para o Googl
 
 | Área | O que tem |
 | --- | --- |
-| **Hoje** | Uma tela só com o que importa agora: o card **Agora** (o remédio da vez ou a prioridade, com o botão certo), ações rápidas (anotar, descarregar, foco de 25 min, dia ruim), o humor numa linha e o **Meu dia**, por Manhã, Tarde e Noite, com as 3 prioridades marcadas com ★. O resto do dia fica em linhas que abrem quando você toca. |
+| **Hoje** | Uma tela só com o que importa agora: a Cuca no topo com o resumo do dia, o card **Agora** (o remédio da vez ou a prioridade, com o botão certo), ações rápidas (anotar, descarregar, foco de 25 min, dia ruim), o humor numa linha e o **Meu dia**, por Manhã, Tarde e Noite, com agenda, remédios, copos de água e as 3 prioridades marcadas com ★, na ordem da hora. O resto do dia fica em linhas que abrem quando você toca. |
 | **Captura mágica** | Escreva ou fale do seu jeito: "dentista sexta 15h no centro", "pagar a luz todo dia 10". O app separa a data, a hora, o local, a repetição e a categoria, e avisa no horário. Funciona sem IA; com IA, ainda fatia em passos. |
 | **Humor em 1 toque** | Check-in na tela Hoje (animado, calmo, cansado, ansioso, pra baixo), com a frase do dia de recompensa, a energia e o humor da semana. Esqueceu um dia? Dá para marcar ou mudar o humor de ontem, de qualquer dia da semana ou de uma página antiga. |
-| **Remédios e água** | Aviso na hora com **Feito** e **Lembrar em 15 min**, novo aviso se você não marcar e aviso para **levar o remédio** quando a agenda tem compromisso no horário (no resumo da manhã, no Meu dia e 1 hora antes). Marcou antes da hora, aquele não toca no dia. |
+| **Remédios** | Tela própria, separada da água. Aviso na hora com **Feito** e **Lembrar em 15 min**, novo aviso se você não marcar e aviso para **levar o remédio** quando a agenda tem compromisso no horário (no resumo da manhã, no Meu dia e 1 hora antes). Marcou antes da hora, aquele não toca no dia. |
 | **Tocar no silencioso** | Remédios, tarefas, lembretes, rotinas e o fim do foco podem tocar pelo volume de alarme, mesmo com o celular no silencioso ou no vibrar. Controle do **volume de alarme** no próprio app, com prévia do som. Vários avisos na mesma hora tocam um som só, e a notificação **Parar o som** silencia na hora. |
 | **Horário de dormir** | Da higiene do sono até acordar, nada toca nem vibra: os avisos aparecem quietos. O lembrete que abre a higiene do sono continua tocando. |
-| **Meta de água** | Meta em mL pelo peso e pelo dia a dia, copos espalhados sozinhos entre acordar e a higiene do sono, e garrafa extra no dia de academia. Bateu, ganha pontos. |
-| **Hábitos** | Todo dia ou N vezes por semana, com sequência, lembretes com **Feito** no aviso e calendário do mês com os dias feitos. |
+| **Água** | Tela própria (menu ☰ › Água). Meta em mL pelo peso e pelo dia a dia, copos espalhados sozinhos entre acordar e a higiene do sono, garrafa extra no dia de academia e botões de copo de 200 a 750 mL (ou o seu tamanho). Bateu, ganha pontos. |
+| **Hábitos** | Todo dia ou N vezes por semana, com ritmo, lembretes com **Feito** no aviso e calendário do mês. **Marca sozinho**: concluiu "Treinar na academia" na agenda, numa tarefa ou nas prioridades, o hábito Academia é marcado. **Virar hábito?**: o que você faz em 4 dos últimos 7 dias vira sugestão. |
 | **Resumo da manhã** | Na hora de acordar, um aviso com o dia inteiro (agenda, remédios, água, treino, prazos, hábitos e compras) e o card no Hoje com **Montar meu dia com a IA**. |
 | **Lista de compras** | Itens por vírgula, carrinho, **Mandar a lista** pelo WhatsApp; o assistente adiciona o que acabou. |
 | **O que eu como?** | Foto da geladeira: a IA diz o que reconheceu, sugere 3 refeições dentro das suas metas e põe na lista o que falta. |
@@ -78,8 +78,8 @@ Sem conta e sem servidor: os dados ficam no celular, e o backup vai para o Googl
 | **Prioridades** | Matriz de Eisenhower: Faz hoje, Agenda, Rápido ou repassa e Solta. Prazo até amanhã sobe para urgente; o que fica 7 dias na Solta vai para "Talvez um dia". Sugere as 3 do dia: uma do Faz hoje, uma da Agenda e uma rápida. |
 | **Tarefa em 3 fases** | **O quê** (pronto quando), **Como** (passos com minutos, material, quando) e **Faz** (os passos ficam travados e o foco mostra só o atual). |
 | **Repetição e categorias** | Todo dia, dias úteis, dias da semana ou todo mês. Ao concluir (ou pular), a próxima volta sozinha. Categorias com cor (Casa, Trabalho, Saúde…) viram filtro na matriz. |
-| **Bloco de foco** | Timer escuro com sino no fim, mesmo com a tela apagada, em anel ou em **disco de tempo visual**. Ciclo de pomodoro: pausa de 5 min e, a cada 4 blocos, pausa longa de 15. Liga o **Não perturbe** do Android durante o bloco e desliga sozinho no fim. **Foco acompanhado**: chame alguém pelo WhatsApp para focar junto, com aviso na metade. Conta os blocos de cada tarefa. A tela fica acesa e a barra de notificações mostra a contagem regressiva. Dá para estacionar uma ideia sem sair do foco. |
-| **Rotinas** | 7 rotinas prontas (manhã, trabalho, foco, fim do expediente, noite, semana e SOS), com lembrete, versão mínima e dica para quando travar. **Rotina guiada**: um passo por vez, com os minutos de cada passo, disco de tempo, voz, pausa, passo extra só nesta vez e a opção de avançar sozinho. |
+| **Bloco de foco** | Timer escuro com sino no fim, mesmo com a tela apagada, com **disco de tempo** estilo Time Timer (ou anel). **Travou? Só 5 min**: o primeiro passo no disco, sem pergunta de "terminou?" nem cobrança depois. Ciclo de pomodoro: pausa de 5 min e, a cada 4 blocos, pausa longa de 15. Liga o **Não perturbe** do Android durante o bloco e desliga sozinho no fim. **Foco acompanhado**: chame alguém pelo WhatsApp para focar junto, com aviso na metade. Conta os blocos de cada tarefa. A tela fica acesa e a barra de notificações mostra a contagem regressiva. Dá para estacionar uma ideia sem sair do foco. |
+| **Rotinas** | 7 rotinas prontas (manhã, trabalho, foco, fim do expediente, noite, semana e SOS), com lembrete todo dia, em dias úteis, no fim de semana ou num dia da semana, versão mínima e dica para quando travar. **Rotina guiada**: um passo por vez, com os minutos de cada passo, disco de tempo, voz, pausa, passo extra só nesta vez e a opção de avançar sozinho. |
 | **Calendário da semana** | Os próximos 7 dias com compromissos da agenda, tarefas com prazo e lembretes juntos, as atrasadas em destaque, criar tarefa num dia e mudar uma tarefa de dia. |
 | **Pontos e recompensas** | Cada coisa feita vale pontos (tarefa, passo, remédio, foco, rotina, hábito, humor). Meta de água e meta da semana de um hábito valem +10. Os pontos sobem de nível e viram moedas para recompensas que você mesmo cria. Tarefa parada vale mais, dia perfeito vale +20, sequência de dias que não quebra por um dia vazio, comemoração ao concluir e nada de perder pontos. |
 | **Buscar** | A lupa no topo procura em tudo: tarefas e passos, lembretes, ideias, remédios, os dias anteriores (descarrego, feito, prioridades), rotinas e o guia. Sem ligar para acento. |
@@ -90,7 +90,7 @@ Sem conta e sem servidor: os dados ficam no celular, e o backup vai para o Googl
 | **Aviso de versão nova** | Uma vez por dia o app confere se saiu versão nova. Se saiu, mostra as novidades na tela Hoje com o botão **Baixar e instalar**. |
 | **Resumo da semana** | Domingo às 19h: tarefas concluídas, as 3 do dia, remédios marcados, humor, tempo de foco, cada hábito com o quanto foi feito e o dia que mais rendeu. |
 | **Páginas anteriores** | Todo dia com alguma marca (remédio, água, humor, hábito, rotina, foco ou prioridade), com um resumo curto de cada um. |
-| **Mais** | Revisão da semana, ideias, lembretes, tema claro, escuro ou automático, fonte grande do Android sem quebrar a tela e configuração guiada na primeira abertura. |
+| **Mais** | Revisão da semana, ideias, lembretes, estilo (Aconchegante, Clássico, Colorido ou Noite), tema claro, escuro ou automático, fonte grande do Android sem quebrar a tela e configuração guiada na primeira abertura. |
 
 ## Instalar no celular
 

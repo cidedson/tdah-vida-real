@@ -9,7 +9,7 @@ import { parseCapture, nextOccurrence, repLabel, validRep, guessCat, whenLabel, 
 import { MOODS, moodOf, face, phraseOfDay } from './mood.js';
 import { checkUpdate, cachedUpdate, isNewer, lastChecked, RELEASES_URL } from './update.js';
 
-const VERSION = '2.7 (navegador)';
+const VERSION = '2.8 (navegador)';
 const TUTORIAL_URL = 'https://cidedson.github.io/como-usar/'; // não pode começar com /t: esses links abrem o app (App Links)
 
 // ---------------- Estado ----------------
@@ -328,8 +328,9 @@ function waterAutoBox(m) {
     ${m.auto ? `<div class="pills" style="margin-top:6px">${(m.times || []).map(t => `<span class="pill on ro">${t}</span>`).join('')}</div>` : ''}
     <button class="linkbtn2" onclick="A.waterEditOpen()">Peso, dia a dia, copo e academia</button></div>`;
 }
-function toolRemedios() {
-  const list = S.meds.map(m => `<div class="top3"><div class="row"><div class="grow">${input('meds', m.id, 'name', m.name, 'Nome e dose, ex.: Remédio X 10 mg')}</div><button class="icon" onclick="A.removeMed('${m.id}')">×</button></div>
+function toolRemedios(tipo = '') {
+  const meds = !tipo ? S.meds : S.meds.filter(m => tipo === 'agua' ? m.kind === 'agua' : (m.kind || 'remedio') !== 'agua');
+  const list = meds.map(m => `<div class="top3"><div class="row"><div class="grow">${input('meds', m.id, 'name', m.name, 'Nome e dose, ex.: Remédio X 10 mg')}</div><button class="icon" onclick="A.removeMed('${m.id}')">×</button></div>
     <div class="pills mt">${KINDS.map(([k, l]) => `<button class="pill ${(m.kind || 'remedio') === k ? 'on' : ''}" onclick="A.setMedKind('${m.id}', '${k}')">${l}</button>`).join('')}</div>
     ${(m.kind || 'remedio') === 'agua' ? waterAutoBox(m) : ''}
     ${(m.kind || 'remedio') === 'agua' && m.auto ? '' : `<div class="small mt">Horários</div>
@@ -343,8 +344,8 @@ function toolRemedios() {
   const exact = !N.isNative() ? '' : S.exact === 'granted'
     ? '<p class="small mt">Alarmes exatos: permitidos. Os avisos chegam na hora certa.</p>'
     : `<div class="alert mt">Para os avisos chegarem na hora exata, permita "Alarmes e lembretes" para este app.</div><button class="mt" style="width:100%" onclick="A.openExact()">Permitir alarmes exatos</button>`;
-  return `<div class="card"><h2>Remédios e água</h2><p class="hint">Cada horário vira um aviso diário com o botão "Feito". Se você não marcar, o app avisa de novo. Se tiver um compromisso no horário, avisa antes para você levar.</p>
-    <div class="row"><input class="grow" type="text" id="medInput" placeholder="Novo item, ex.: Água ou Remédio X 10 mg" onkeydown="if(event.key==='Enter')A.addMed()"><button onclick="A.addMed()">+</button></div>
+  return `<div class="card"><h2>${tipo === 'agua' ? 'Lembretes de água' : tipo ? 'Remédios' : 'Remédios e água'}</h2><p class="hint">Cada horário vira um aviso diário com o botão "Feito". Se você não marcar, o app avisa de novo. Se tiver um compromisso no horário, avisa antes para você levar.</p>
+    <div class="row"><input class="grow" type="text" id="medInput" placeholder="${tipo === 'agua' ? 'Novo lembrete, ex.: Água ao longo do dia' : 'Novo item, ex.: Remédio X 10 mg'}" onkeydown="if(event.key==='Enter')A.addMed()"><button onclick="A.addMed()">+</button></div>
     <div class="mt">${list || '<p class="hint" style="margin:0">Nada cadastrado ainda.</p>'}</div></div>
   ${fromBody}
   <div class="card"><h2>Avisos</h2>
@@ -354,15 +355,17 @@ function toolRemedios() {
     ${exact}</div>`;
 }
 
-function scrRemedios() {
-  const doses = dosesForDay();
-  const plus = `<button class="iconbtn" style="background:var(--accent-soft);color:var(--accent);border-radius:22px" onclick="A.medAdd()" aria-label="Adicionar item">${svg('plus', 22, 2.2)}</button>`;
-  if (!doses.length) return ['Remédios e água', 'Horários com aviso e botão Feito', toolRemedios(), { right: plus }];
+const scrRemedios = () => scrDoses('remedio');
+const scrAgua = () => scrDoses('agua');
+function scrDoses(tipo) {
+  const agua = tipo === 'agua', titulo = agua ? 'Água' : 'Remédios';
+  const doses = dosesForDay().filter(d => agua ? d.kind === 'agua' : d.kind !== 'agua');
+  const plus = `<button class="iconbtn" style="background:var(--accent-soft);color:var(--accent);border-radius:22px" onclick="A.medAdd('${tipo}')" aria-label="${agua ? 'Adicionar lembrete de água' : 'Adicionar remédio'}">${svg('plus', 22, 2.2)}</button>`;
+  if (!doses.length) return [titulo, agua ? 'Meta, copos e lembretes' : 'Horários com aviso e botão Feito', (agua ? waterCard() : '') + toolRemedios(tipo), { right: plus }];
   const p = S.page; p.doses = p.doses || {}; const tk = p.doses;
   const isToday = p.id === todayKey();
   const n = doses.length, done = doses.filter(d => tk[d.key]).length;
-  const agua = doses.filter(d => d.kind === 'agua'), rem = doses.filter(d => d.kind !== 'agua');
-  const parts = [agua.length ? `Água ${agua.filter(d => tk[d.key]).length}/${agua.length}` : '', rem.length ? `Remédios ${rem.filter(d => tk[d.key]).length}/${rem.length}` : ''].filter(Boolean).join(' · ');
+  const parts = agua ? (waterGoal() ? `${fmtL(waterToday())} de ${fmtL(waterGoal())}` : '') : '';
   const bar = n <= 16
     ? `<div class="segbar" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${doses.map(d => `<i class="${tk[d.key] ? 'on' : ''}"></i>`).join('')}</div>`
     : `<div class="segbar" style="grid-template-columns:1fr"><i style="background:linear-gradient(90deg,var(--accent) ${Math.round(100 * done / n)}%,var(--line2) 0)"></i></div>`;
@@ -383,11 +386,11 @@ function scrRemedios() {
   const list = grp('Manhã', doses.filter(d => hr(d) < 12)) + grp('Tarde', doses.filter(d => hr(d) >= 12 && hr(d) < 18)) + grp('Noite', doses.filter(d => hr(d) >= 18));
   const body = `<div class="card"><div class="row" style="align-items:baseline"><p class="grow" style="margin:0;font-size:26px;font-weight:800">${done} <span style="font-size:16px;font-weight:600;color:var(--muted)">de ${n} hoje</span></p><span class="small" style="font-weight:600">${parts}</span></div>${bar}</div>
     ${hero}
-    ${doses.some(d => d.kind === 'agua') || waterGoal() ? waterCard() : ''}
+    ${agua ? waterCard() : ''}
     <div class="card" style="padding-top:4px">${list}</div>
     <button class="ghost" style="width:100%;margin-bottom:12px" onclick="A.toggleMedEdit()">${S.medEdit ? 'Fechar edição' : 'Editar horários e avisos'}</button>
-    ${S.medEdit ? toolRemedios() : ''}`;
-  return ['Remédios e água', isToday ? 'Toque no círculo quando fizer' : `Página de ${fmtDateKey(p.id)}`, body, { right: plus }];
+    ${S.medEdit ? toolRemedios(tipo) : ''}`;
+  return [titulo, isToday ? 'Toque no círculo quando fizer' : `Página de ${fmtDateKey(p.id)}`, body, { right: plus }];
 }
 
 // ---------------- Próximo fixo na barra de notificações ----------------
@@ -629,6 +632,7 @@ function drawer() {
   if (!S.drawer) return '';
   const s = S.settings;
   const dz = dosesForDay(); const tk = (S.page.id === todayKey() && S.page.doses) || {};
+  const dzR = dz.filter(d => d.kind !== 'agua');
   const remToday = S.reminders.filter(r => !r.done && r.at && dueLabel(r.at).startsWith('hoje')).length;
   const ideas = S.ideas.filter(i => !i.done).length;
   const favs = Object.values(S.strat).filter(x => x.fav).length;
@@ -638,7 +642,7 @@ function drawer() {
   return `<div class="scrim" onclick="A.menu(false)"></div><nav class="drawer" aria-label="Menu">
     <div class="who"><div class="avatar">${h((s.name || '?').trim().charAt(0).toUpperCase())}</div><div class="grow"><div style="font-weight:800;font-size:16px">${h(s.name || 'Bem-vindo')}</div><div class="small">${backupLine()}</div></div></div>
     <p class="grp">Dia a dia</p>
-    ${item('hoje', 'Hoje')}${item('importa', 'Só o que importa')}${item('respirar', 'Respirar')}${item('busca', 'Buscar', '', 'A.openSearch()')}${item('remedios', 'Remédios e água', dz.length ? `${dz.filter(d => tk[d.key]).length}/${dz.length}` : '')}${item('rotinas', 'Rotinas')}${item('assistente', 'Assistente', '', 'A.openAssistant()')}${item('foco', 'Bloco de foco', focusCnt)}
+    ${item('hoje', 'Hoje')}${item('importa', 'Só o que importa')}${item('respirar', 'Respirar')}${item('busca', 'Buscar', '', 'A.openSearch()')}${item('remedios', 'Remédios', dzR.length ? `${dzR.filter(d => tk[d.key]).length}/${dzR.length}` : '')}${item('agua', 'Água', waterGoal() ? fmtL(waterToday()) : '')}${item('rotinas', 'Rotinas')}${item('assistente', 'Assistente', '', 'A.openAssistant()')}${item('foco', 'Bloco de foco', focusCnt)}
     <p class="grp">Organizar</p>
     ${item('calendario', 'Calendário')}${item('semana', 'Semana')}${item('tarefas', 'Prioridades', openProj)}${item('ideias', 'Ideias', ideas)}${item('habitos', 'Hábitos')}${item('lembretes', 'Lembretes', remToday ? `${remToday} hoje` : '')}${item('compras', 'Compras', comprasAbertas().length || '')}${item('pontos', 'Pontos e recompensas', S.xp && xpOn() ? `nível ${xpLevel()}` : '')}
     <p class="grp">Juntos e aprender</p>
@@ -898,7 +902,7 @@ function agoraCard() {
   const dose = today ? pinnedDose() : null;
   const cur = today && !S.page.bad ? currentAction() : null;
   const now = Date.now();
-  let main, acts = '';
+  let main, acts = '', acts2 = '';
   if (dose) {
     const late = atTime(new Date(), dose.time).getTime() < now;
     main = `<p class="eyebrow">${late ? 'Atrasado' : 'Próximo'} · ${dose.time}</p><p class="bigname">${h(dose.name)}</p>`;
@@ -906,12 +910,13 @@ function agoraCard() {
   } else if (cur) {
     main = `<p class="eyebrow">Agora</p><p class="bigname">${h(cur.title)}</p>${cur.step && cur.step !== cur.title ? `<p class="sub2">Passo: ${h(cur.step)}</p>` : ''}`;
     acts = `<button class="light" onclick="A.focusStart(25, ${cur.top})">${svg('foco', 16)} Focar 25 min</button><button class="outline" onclick="A.doneCurrent()">Feito</button>`;
+    acts2 = `<button class="linkin agora5" onclick="A.passo5(${cur.top})">Travado? Só 5 min no primeiro passo</button>`;
   } else {
     main = `<p class="eyebrow">${S.page.bad ? 'Dia ruim · só o mínimo' : 'Seu dia'}</p><p class="bigname">${total && done >= total ? 'Tudo feito por hoje' : total ? `${done} de ${total} feitos` : 'Comece pelas 3 de hoje'}</p>`;
   }
   const carry = today ? carryPlan(S.events).find(c => c.dayKey === S.page.id && c.event.end > now) : null;
   const carryTxt = carry ? `<p class="sub2 carry">${svg('remedios', 14)} Leve: ${carry.items.map(i => `${h(i.name)} (${i.time})`).join(', ')} · ${h(carry.event.title)} ${hm(carry.event.start)}</p>` : '';
-  return `<div class="hero agora"><div class="row" style="gap:14px;align-items:center"><div class="ringbox">${ringSvg(done, total, 56, 6)}<b>${done}/${total}</b></div><div class="grow" style="min-width:0">${main}</div></div>${carryTxt}${acts ? `<div class="row acts">${acts}</div>` : ''}</div>`;
+  return `<div class="hero agora"><div class="row" style="gap:14px;align-items:center"><div class="ringbox">${ringSvg(done, total, 56, 6)}<b>${done}/${total}</b></div><div class="grow" style="min-width:0">${main}</div></div>${carryTxt}${acts ? `<div class="row acts">${acts}</div>` : ''}${acts2}</div>`;
 }
 
 // Humor numa linha: as 5 carinhas; depois de marcar, uma linha que abre a frase do dia.
@@ -952,6 +957,10 @@ function dayEntries() {
       const d = new Date(r.at); out.push({ kind: 'rem', id: r.id, per: perOfHour(d.getHours()), time: hm(d.getTime()), title: r.title, sub: r.note || '', done: false });
     }
   }
+  if (S.settings.dosesNoDia !== false) {
+    const tk = p.doses || {};
+    for (const d of dosesForDay(p.id)) out.push({ kind: 'dose', key: d.key, agua: d.kind === 'agua', per: perOfTime(d.time), time: d.time, title: d.name, sub: d.kind === 'agua' && d.ml ? `${d.ml} mL` : '', done: !!tk[d.key] });
+  }
   for (const [k] of PERIODS) { const txt = ((p.blocks || {})[k] || '').trim(); if (txt) out.push({ kind: 'note', per: k, time: '', title: txt, done: false }); }
   return out;
 }
@@ -965,8 +974,9 @@ function dayRow(e) {
   else if (e.kind === 'task') { lead = `<span class="dico">${svg('tarefas', 16)}</span>`; tap = `A.openProject('${e.id}')`; }
   else if (e.kind === 'event') lead = `<span class="dico">${svg('agenda', 16)}</span>`;
   else if (e.kind === 'carry') { lead = `<span class="dico" style="color:var(--warn)">${svg('remedios', 16)}</span>`; tap = `A.tab('remedios')`; }
+  else if (e.kind === 'dose') { lead = box(e.done, `A.toggleDose('${e.key}')`, e.done ? 'Desmarcar' : 'Feito'); tap = `A.tab('${e.agua ? 'agua' : 'remedios'}')`; e.sub = `${e.agua ? 'Água' : 'Remédio'}${e.sub ? ` · ${e.sub}` : ''}`; }
   else { lead = `<span class="dico">${svg('dump', 16)}</span>`; tap = `A.editBlockNote('${e.per}')`; }
-  return `<div class="drow ${e.done ? 'done' : ''} ${star ? 'prio' : ''}">${lead}<div class="dtxt" ${tap ? `onclick="${tap}" role="button"` : ''}>${e.time ? `<span class="dtime">${e.time}</span>` : ''}<span class="dt">${star ? '<span class="dstar" aria-label="prioridade">★ </span>' : ''}${h(e.title)}</span>${e.sub ? `<span class="ds">${h(e.sub)}</span>` : ''}</div>${act}</div>`;
+  return `<div class="drow k-${e.kind === 'dose' ? (e.agua ? 'agua' : 'rem') : e.kind} ${e.done ? 'done' : ''} ${star ? 'prio' : ''}">${lead}<div class="dtxt" ${tap ? `onclick="${tap}" role="button"` : ''}>${e.time ? `<span class="dtime">${e.time}</span>` : ''}<span class="dt">${star ? '<span class="dstar" aria-label="prioridade">★ </span>' : ''}${h(e.title)}</span>${e.sub ? `<span class="ds">${h(e.sub)}</span>` : ''}</div>${act}</div>`;
 }
 function meuDiaCard() {
   const p = S.page, today = isTodayPage();
@@ -992,7 +1002,8 @@ function meuDiaCard() {
     html += `<div class="dper ${k === nowPer && today ? 'now' : ''}"><button class="dph" onclick="A.togglePer('${k}')" aria-expanded="${open}">${label}${k === nowPer && today ? ' <span class="nowtag">agora</span>' : ''}<span class="grow"></span>${!open ? `<span class="small">${dn} de ${list.length}</span>` : ''}${svg(open ? 'up' : 'down', 16)}</button>${open ? list.map(dayRow).join('') : ''}</div>`;
   });
   const doses = dosesForDay(); const tk = p.doses || {};
-  const chips = `<div class="dchips">${doses.length ? `<button class="chip" onclick="A.tab('remedios')">${svg('remedios', 14)} Remédios e água ${doses.filter(d => tk[d.key]).length}/${doses.length}</button>` : `<button class="chip" onclick="A.tab('remedios')">${svg('remedios', 14)} Cadastrar remédios</button>`}${today && waterGoal() ? `<button class="chip" onclick="A.tab('remedios')">${svg('agua', 14)} ${fmtL(waterToday()).replace(' L', '')}/${fmtL(waterGoal())}</button>` : ''}${today && S.habits.length ? `<button class="chip" onclick="A.tab('habitos')">${svg('habitos', 14)} Hábitos ${S.habits.filter(hb => hb.days && hb.days[todayKey()]).length}/${S.habits.length}</button>` : ''}${today ? `<button class="chip" onclick="A.tab('calendario')">${svg('calendario', 14)} Semana</button>` : ''}</div>`;
+  const dR = doses.filter(d => d.kind !== 'agua');
+  const chips = `<div class="dchips">${doses.length ? `${dR.length ? `<button class="chip" onclick="A.tab('remedios')">${svg('remedios', 14)} Remédios ${dR.filter(d => tk[d.key]).length}/${dR.length}</button>` : ''}` : `<button class="chip" onclick="A.tab('remedios')">${svg('remedios', 14)} Cadastrar remédios</button>`}${today && waterGoal() ? `<button class="chip" onclick="A.tab('agua')">${svg('agua', 14)} ${fmtL(waterToday()).replace(' L', '')}/${fmtL(waterGoal())}</button>` : ''}${today && S.habits.length ? `<button class="chip" onclick="A.tab('habitos')">${svg('habitos', 14)} Hábitos ${S.habits.filter(hb => hb.days && hb.days[todayKey()]).length}/${S.habits.length}</button>` : ''}${today ? `<button class="chip" onclick="A.tab('calendario')">${svg('calendario', 14)} Semana</button>` : ''}</div>`;
   const conn = today && N.isNative() && S.calPerm !== 'granted' ? `<p class="small" style="margin:8px 0 0">Conecte a agenda em Ajustes para ver seus compromissos aqui.</p>` : '';
   return `<div class="card meudia"><div class="row"><h2 class="grow" style="margin:0">Meu dia</h2>${prios.length ? `<span class="tag">★ ${pd} de ${prios.length}</span>` : ''}<button class="iconbtn sm" onclick="A.daySheetOpen('new')" aria-label="Adicionar ao dia">${svg('plus', 20, 2.2)}</button></div>${chips}${html}${conn}
     ${prios.length && prios.length < 3 && today ? `<button class="ghost mini mt" onclick="A.daySheetOpen('new', 'prio')">★ Adicionar prioridade</button>` : ''}</div>`;
@@ -1052,12 +1063,14 @@ function scrHoje() {
   if (S.viewingPast) b += `<div class="card row"><div class="grow small">Você está vendo uma página anterior.</div><button class="mini" onclick="A.openPage('${todayKey()}')">Voltar para hoje</button></div>`;
   b += backupNudge();
   if (!S.viewingPast) b += updateCard();
+  if (!S.viewingPast) b += hojeCena();
   b += agoraCard();
   b += morningCard();
   if (!S.viewingPast) b += quickActions();
   if (!S.viewingPast && showWeekOnHoje()) b += weekSummaryCard(true);
   if (S.settings.moodOn !== false) b += moodStrip();
   b += p.bad ? badDay() : meuDiaCard();
+  if (isTodayPage() && !p.bad) { b += habSugCard(1); later('habsug', () => habSugCalc(), 1500); }
   b += maisDoDia();
   b += sqiEntrada();
   b += tutorialNudge() || aiNudge();
@@ -1084,7 +1097,7 @@ function scrRotinas() {
     const run = runOf(r);
     const done = run.checks.filter(Boolean).length;
     const n = timesLast7(r.id);
-    return `<div class="card" onclick="A.openRoutine('${r.id}')" style="cursor:pointer"><div class="row"><div class="grow"><h2 style="margin:0">${h(r.title)}</h2><div class="small">${h(r.when)} · ${h(r.duration)}${r.notifyTime ? ` · lembrete ${r.notifyWeekday ? WEEKDAYS[r.notifyWeekday - 1].slice(0, 3).toLowerCase() + ' ' : ''}${h(r.notifyTime)}` : ''}</div></div><span class="tag">${done}/${r.steps.length}</span></div>
+    return `<div class="card" onclick="A.openRoutine('${r.id}')" style="cursor:pointer"><div class="row"><div class="grow"><h2 style="margin:0">${h(r.title)}</h2><div class="small">${h(r.when)} · ${h(r.duration)}${r.notifyTime ? ` · lembrete ${rotDias(r) ? rotDiasRotulo(r) + ' ' : ''}${h(r.notifyTime)}` : ''}</div></div><span class="tag">${done}/${r.steps.length}</span></div>
     <div class="small mt">${n ? `Feita ${n} ${n === 1 ? 'vez' : 'vezes'} nos últimos 7 dias` : 'Comece por uma só. Sem cobrança.'}</div></div>`;
   }).join('');
   return ['Rotinas', 'Sete rotinas prontas. Escolha uma e comece hoje.', cards];
@@ -1124,8 +1137,8 @@ function routineDetail(r) {
   <div class="card">${steps}<button class="mt" style="width:100%" onclick="A.finishRoutine()">Concluí a rotina</button></div>
   ${r.timer ? timerCard(r) : ''}
   <div class="card"><b>Se travar:</b> ${h(r.ifStuck)}${r.alert ? `<div class="alert mt">${h(r.alert)}</div>` : ''}</div>
-  <div class="card"><h2>Lembrete diário</h2><p class="hint">${N.isNative() ? 'O celular avisa todo dia neste horário.' : 'Disponível no app Android.'}</p>
-    <div class="row"><select id="notifyDay" style="width:130px">${['Todo dia', ...WEEKDAYS].map((w, k) => `<option value="${k}" ${Number(r.notifyWeekday || 0) === k ? 'selected' : ''}>${w}</option>`).join('')}</select><input class="grow" type="time" id="notifyTime" value="${h(r.notifyTime || '')}"></div>
+  <div class="card"><h2>Lembrete</h2><p class="hint">${N.isNative() ? 'O celular avisa nos dias e no horário escolhidos.' : 'Disponível no app Android.'}</p>
+    <div class="row"><select id="notifyDay" style="width:150px">${ROT_DIAS.map(([v, l]) => `<option value="${v}" ${rotDiasValor(r) === v ? 'selected' : ''}>${l}</option>`).join('')}</select><input class="grow" type="time" id="notifyTime" value="${h(r.notifyTime || '')}"></div>
     <div class="row mt"><button class="grow" onclick="A.saveNotify()">Salvar lembrete</button>${r.notifyTime ? '<button class="ghost" onclick="A.clearNotify()">Tirar</button>' : ''}</div></div>
   <button class="ghost" style="width:100%" onclick="A.editRoutine()">Editar esta rotina</button>`;
   return [h(r.title), `Feita ${timesLast7(r.id)}x nos últimos 7 dias`, body];
@@ -1289,7 +1302,7 @@ async function syncTaskAlarm(t) {
 // Concluir: guarda, tira o aviso e, se repete, cria a próxima.
 async function finishTask(t, skipped = false) {
   t.done = true; t.doneAt = Date.now(); if (skipped) t.skipped = true;
-  if (!skipped) { xpSet('t:' + t.id, 10 + ageBonus(t)); celebrate(); }
+  if (!skipped) { xpSet('t:' + t.id, 10 + ageBonus(t)); celebrate(); habitoAuto(t.title); }
   await db.put('projects', t); await syncTaskAlarm(t);
   const next = t.rep && !t.spawned ? await spawnNext(t) : null;
   await syncTopForTask(t);
@@ -1585,6 +1598,7 @@ function taskDetail(t) {
       ${t.need || t.when ? `<p class="small mt" style="margin-bottom:0">${t.need ? `Preciso de: ${h(t.need)}. ` : ''}${t.when ? `Quando: ${h(t.when)}.` : ''}</p>` : ''}</div>`;
     if (ph === 'faz') {
       if (cur) b += `<button style="width:100%;min-height:54px;font-size:16px" onclick="A.taskFocus('${t.id}')">${svg('foco', 20)} Começar no foco: passo ${st.indexOf(cur) + 1}</button>
+        <button class="outline mt" style="width:100%;min-height:48px" onclick="A.passo5(null, '', { taskId: '${t.id}' })">Só 5 min neste passo</button>
         <div class="row mt"><button class="ghost grow" style="font-size:14px;padding:11px 6px" onclick="A.taskStuck('${t.id}')" ${busy ? 'disabled' : ''}>${busy ? 'Quebrando…' : 'Travei neste passo'}</button><button class="ghost grow" style="font-size:14px;padding:11px 6px" onclick="A.taskEdit('${t.id}')">Editar o plano</button></div>`;
       else b += `<button style="width:100%;min-height:54px;font-size:16px" onclick="A.taskComplete('${t.id}')">Concluir tarefa</button>`;
       if (t.rep) b += `<button class="ghost mt" style="width:100%" onclick="A.taskSkip('${t.id}')">Pular esta vez</button>`;
@@ -1670,6 +1684,8 @@ function habitEdit(hb) {
     <p class="small" style="margin:10px 0 4px">Lembretes</p><div class="pills">${hb.times.map((t, i) => `<button class="pill on" onclick="A.habTimeDel('${hb.id}', ${i})" aria-label="Tirar o lembrete das ${t}">${t} ×</button>`).join('') || '<span class="small">Sem lembrete</span>'}</div>
     <div class="row mt"><input type="time" id="ht-${hb.id}" class="grow" aria-label="Horário do lembrete"><button class="mini" onclick="A.habTimeAdd('${hb.id}')">+ horário</button></div>
     <p class="small mt" style="margin-bottom:0">O aviso vem com o botão <b>Feito</b>. Não avisa no dia em que você já fez, nem depois de bater a meta da semana.</p>
+    <div class="setrow mt"><div class="lb">Marcar sozinho</div>${sw(!hb.autoOff, 'Marcar sozinho', `A.habAutoToggle('${hb.id}')`)}</div>
+    ${hb.autoOff ? '' : `<label class="small" style="display:block">Quando eu concluir algo com estas palavras (tarefa, rotina, item do dia)<input type="text" value="${h(habTermos(hb).join(', '))}" onchange="A.habAutoTermos('${hb.id}', this.value)"></label>`}
     <div class="row mt"><button class="ghost mini grow" onclick="A.habEdit(null)">Pronto</button><button class="danger mini" onclick="A.removeHabit('${hb.id}')">Apagar</button></div></div>`;
 }
 function habitCard(hb) {
@@ -1727,7 +1743,7 @@ function toolLembretes() {
 
 function scrSemana() { return ['Semana', 'Resumo, revisão de 15 minutos e as 3 da semana', weekSummaryCard(false) + toolSemana()]; }
 function scrIdeias() { return ['Ideias', 'Ideia boa fora de hora vem para cá', toolIdeias()]; }
-function scrHabitos() { return ['Hábitos', 'Meta, lembrete e mapa do mês', toolHabitos()]; }
+function scrHabitos() { later('habsug', () => habSugCalc(), 300); return ['Hábitos', 'Meta, lembrete e mapa do mês', habSugCard(3) + toolHabitos()]; }
 function scrLembretes() { return ['Lembretes', 'Com verbo e com horário', toolLembretes()]; }
 function scrAgenda() { return ['Agenda', 'Seus compromissos e a agenda da casa', agendaCard()]; }
 
@@ -1778,7 +1794,7 @@ function buildContext() {
       ? 'Remédios e água hoje: ' + dz.map(d => `${d.time} ${d.name}${tk[d.key] ? ' (feito)' : ''}`).join('; ')
       : `Remédios e água hoje: ${dz.filter(d => tk[d.key]).length} de ${dz.length} horários marcados (detalhes não compartilhados).`);
   }
-  lines.push('Rotinas: ' + S.routines.map(r => { const run = runOf(r); return `${r.title} (${run.checks.filter(Boolean).length}/${r.steps.length} hoje, ${timesLast7(r.id)}x em 7 dias${r.notifyTime ? ', lembrete ' + r.notifyTime : ''})`; }).join('; '));
+  lines.push('Rotinas: ' + S.routines.map(r => { const run = runOf(r); return `${r.title} (${run.checks.filter(Boolean).length}/${r.steps.length} hoje, ${timesLast7(r.id)}x em 7 dias${r.notifyTime ? ', lembrete ' + (rotDias(r) ? rotDiasRotulo(r) + ' ' : '') + r.notifyTime : ''})`; }).join('; '));
   const kit = Object.values(S.strat).filter(s => s.fav).map(s => `${s.id}${s.status ? ' (' + s.status + ')' : ''}`);
   lines.push('Meu kit (números do guia): ' + (kit.join(', ') || 'vazio'));
   const rem = sortedReminders().filter(r => !r.done).slice(0, 12).map(r => `${r.title} — ${dueLabel(r.at)}`);
@@ -1954,9 +1970,9 @@ async function scheduleFocusAlerts() {
   let ok = false;
   try {
     ok = await N.scheduleFocus({
-      end: f.end, warnAt: !pausa && S.settings.focusWarn && f.total > 5 * 60000 ? f.end - 2 * 60000 : null,
-      title: pausa ? 'Pausa acabou' : 'Bloco de foco terminou', body: pausa ? 'Bora para o próximo bloco?' : `${f.label ? f.label + '. ' : ''}Hora da pausa de ${longo ? 15 : 5} min.`, mode: focusSoundMode(),
-      half: !pausa && (f.buddy || S.settings.focusHalf) && f.total >= 10 * 60000 ? f.end - f.total / 2 : null,
+      end: f.end, warnAt: !pausa && !f.passo && S.settings.focusWarn && f.total > 5 * 60000 ? f.end - 2 * 60000 : null,
+      title: pausa ? 'Pausa acabou' : f.passo ? `${Math.round(f.total / 60000)} minutos passaram` : 'Bloco de foco terminou', body: pausa ? 'Bora para o próximo bloco?' : f.passo ? 'Seguir ou parar: você decide.' : `${f.label ? f.label + '. ' : ''}Hora da pausa de ${longo ? 15 : 5} min.`, mode: focusSoundMode(),
+      half: !pausa && !f.passo && (f.buddy || S.settings.focusHalf) && f.total >= 10 * 60000 ? f.end - f.total / 2 : null,
       halfText: f.label ? `Metade do bloco. Segue em: ${f.label}` : '',
     });
   } catch (e) { ok = false; }
@@ -2040,7 +2056,8 @@ function scrFoco() {
         <input class="mt" type="text" id="focusLabel" placeholder="${tops.length ? 'Ou escreva outra coisa' : 'Ex.: relatório do mês'}" value="${h(S.focusDraft || '')}" oninput="A.focusDraftSet(this.value)"></div>
       ${focoSomCard(false)}
       <p class="eyebrow" style="margin:18px 4px 0">Antes de começar</p>${prep(S.focusPrepDraft)}
-      <button class="fbtn" style="width:100%;margin-top:16px;min-height:56px;font-size:16px" onclick="A.focusGo()">Começar ${min} min</button></div>` };
+      <button class="fbtn" style="width:100%;margin-top:16px;min-height:56px;font-size:16px" onclick="A.focusGo()">Começar ${min} min</button>
+      <button class="outline" style="width:100%;margin-top:10px;min-height:50px" onclick="A.passo5Go()">Travado? Só o primeiro passo · 5 min</button></div>` };
   }
 
   const pausa = f.mode === 'pausa';
@@ -2049,20 +2066,20 @@ function scrFoco() {
     const endAt = f.phase === 'run' ? hm(f.end) : '';
     const sub = (f.phase === 'paused' ? 'Pausado' : f.native ? `O sino toca às ${endAt}, mesmo com a tela apagada` : `Termina às ${endAt}`) + (f.dnd && f.phase === 'run' && !pausa ? ' · Não perturbe ligado' : '');
     const center = `<p class="ftime" id="ftime">${fmtClock(left)}</p><p class="muted2" style="margin:0;font-size:14px">${f.phase === 'paused' ? 'pausado' : `de ${Math.round(f.total / 60000)} minutos`}</p>`;
-    const dial = discMode() ? `<div class="discwrap">${discSvg(f.total ? left / f.total : 0, 'fdisc')}</div><div class="dcenter">${center}</div>` : ring(f.total ? left / f.total : 0, center);
+    const dial = discMode() || f.passo ? `<div class="discwrap">${discSvg(f.total ? left / f.total : 0, 'fdisc')}</div><div class="dcenter">${center}</div>` : ring(f.total ? left / f.total : 0, center);
     const buddy = pausa ? '' : f.buddy
       ? `<div class="fcard row" style="gap:10px">${svg('juntos', 20)}<p class="grow" style="margin:0;font-size:14px">Focando junto. No fim, conte como foi.</p></div>`
       : `<button class="outline" style="width:100%;margin-top:12px;min-height:48px;display:flex;align-items:center;justify-content:center;gap:8px" onclick="A.focusInvite()">${svg('juntos', 18)}Chamar alguém para focar junto</button>`;
     const mainBtn = f.phase === 'run'
       ? `<button class="fbtn main" onclick="A.focusPause()" aria-label="Pausar"><svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.5"/><rect x="14" y="5" width="4" height="14" rx="1.5"/></svg></button>`
       : `<button class="fbtn main" onclick="A.focusResume()" aria-label="Continuar"><svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5l12 7-12 7z"/></svg></button>`;
-    return { raw: `<div class="focus">${head(pausa ? 'Pausa' : 'Bloco de foco', sub)}
+    return { raw: `<div class="focus">${head(pausa ? 'Pausa' : f.passo ? 'Primeiro passo' : 'Bloco de foco', sub)}
       ${!pausa && f.label ? `<div class="fcard"><p class="eyebrow">Agora</p><p style="margin:4px 0 0;font-size:17px;font-weight:700">${h(f.label)}</p>${f.step ? `<p class="muted2" style="margin:2px 0 0;font-size:14px">${stepLabel(f)}: ${h(f.step)}</p>` : ''}${f.taskId && hasAI() && f.step ? `<button class="outline mini" style="margin-top:10px" onclick="A.taskStuck('${f.taskId}')" ${S.taskBusy ? 'disabled' : ''}>${S.taskBusy ? 'Quebrando…' : 'Travei neste passo'}</button>` : ''}</div>` : ''}
       ${pausa ? '<div class="fcard"><p class="eyebrow">Pausa</p><p style="margin:4px 0 0;font-size:15px">Levante, beba água, olhe longe. Sem tela nova.</p></div>' : ''}
       ${dial}
-      ${cycleDots(f)}
+      ${f.passo ? '<p class="muted2" style="text-align:center;margin:12px 0 0;font-size:14px">Só começar. Quando o disco acabar, você decide se segue.</p>' : cycleDots(f)}
       <div class="fctl"><button class="outline side" onclick="A.focusPlus(5)">+5 min</button>${mainBtn}<button class="outline side" onclick="A.focusStop()">Parar</button></div>
-      <button class="linkbtn" onclick="A.focusVisual()">${discMode() ? 'Ver como anel' : 'Ver como disco (tempo visual)'}</button>
+      ${f.passo ? '' : `<button class="linkbtn" onclick="A.focusVisual()">${discMode() ? 'Ver como anel' : 'Ver como disco (tempo visual)'}</button>`}
       ${pausa ? '' : focoSomCard(true)}${buddy}${pausa ? '' : prep(f.prep)}${pausa ? '' : park()}</div>` };
   }
 
@@ -2074,6 +2091,11 @@ function scrFoco() {
 
   // phase === 'done'
   const mins = Math.round(f.total / 60000);
+  if (f.passo) return { raw: `<div class="focus">${head(`${mins} minutos passaram`, f.rang ? (f.native ? 'O sino tocou' : 'Tocou o sino') : '')}
+    <div class="discwrap">${discSvg(0, 'fdisc')}</div><div class="dcenter"><p class="ftime">${mins} min</p><p class="muted2" style="margin:0;font-size:14px">de começo</p></div>
+    <div class="fcard"><p style="margin:0;font-size:16px;font-weight:700">Você começou.</p><p class="muted2" style="margin:4px 0 0;font-size:14px">Seguir ou parar aqui: as duas valem.</p></div>
+    <div style="margin-top:16px;display:flex;flex-direction:column;gap:10px"><button class="fbtn" style="min-height:54px;font-size:16px" onclick="A.passoSeguir()">Seguir no foco ${S.focusMin || 25} min</button>
+    <div class="row" style="gap:10px"><button class="outline grow" style="min-height:48px" onclick="A.focusPlus(10)">+10 min</button><button class="outline grow" style="min-height:48px" onclick="A.focusStop()">Parar aqui</button></div></div></div>` };
   const asks = f.taskId && f.step ? f.step : f.label;
   const question = asks && !f.answered
     ? `<div class="fcard"><p class="eyebrow">${f.taskId && f.step ? `${stepLabel(f)} · terminou?` : 'Terminou?'}</p><p style="margin:4px 0 10px;font-size:16px;font-weight:700">${h(asks)}</p><div class="row"><button class="fbtn grow" onclick="A.focusDone(true)">Sim, feito</button><button class="outline grow" onclick="A.focusDone(false)">Ainda não</button></div></div>`
@@ -2095,8 +2117,12 @@ function appearanceCard() {
   const lines = (bg, bar, card) => `<span style="flex:1;background:${bg};padding:8px 6px;display:flex;flex-direction:column;gap:4px"><span style="height:7px;border-radius:3px;background:${bar}"></span><span style="height:13px;border-radius:4px;background:${card}"></span><span style="height:13px;border-radius:4px;background:${card}"></span></span>`;
   const opt = (k, l, pv) => `<button class="${cur === k ? 'on' : ''}" aria-pressed="${cur === k}" onclick="A.setTheme('${k}')"><span class="pv">${pv}</span>${l}</button>`;
   return `<div class="card"><h2>Aparência</h2><div class="themes">${opt('auto', 'Automático', '<span style="flex:1;background:#f4f3ef"></span><span style="flex:1;background:#0f1716"></span>')}${opt('claro', 'Claro', lines('#f4f3ef', '#1f5f5b', '#fdfcf9'))}${opt('escuro', 'Escuro', lines('#0f1716', '#6fc2b8', '#182220'))}</div>
-    <p class="hint mt" style="margin-bottom:0">Automático acompanha o modo escuro do celular. O bloco de foco é sempre escuro.</p></div>`;
+    <p class="hint mt" style="margin-bottom:0">Automático acompanha o modo escuro do celular. O bloco de foco é sempre escuro.</p>
+    <h3 style="margin:16px 0 8px">Estilo</h3><div class="themes estilos">${VISUAIS.map(([k, l, a, b2, c]) => `<button class="${visualAtual() === k ? 'on' : ''}" aria-pressed="${visualAtual() === k}" onclick="A.setVisual('${k}')"><span class="pv">${lines(a, b2, c)}</span>${l}</button>`).join('')}</div>
+    <p class="hint mt" style="margin-bottom:0">Aconchegante e Noite mostram a Cuca no topo do Hoje; Colorido pinta remédios, água, prioridades e agenda cada um de uma cor. Noite é sempre escuro.</p></div>`;
 }
+function visualAtual() { return (S.settings && S.settings.visual) || 'aconchego'; }
+const VISUAIS = [['classico', 'Clássico', '#f4f3ef', '#1f5f5b', '#fdfcf9'], ['aconchego', 'Aconchegante', '#f3ecdf', '#3f7b58', '#fffaf0'], ['cores', 'Colorido', '#f6f5fb', '#5a54d6', '#ffffff'], ['noite', 'Noite', '#12201c', '#f2c14e', '#1b2b26']];
 function pinSettingsCard() {
   const s = S.settings;
   const on = s.pinOn !== false;
@@ -2249,7 +2275,7 @@ async function applyOnb() {
   if (d.name.trim()) S.settings.name = d.name.trim();
   S.settings.about = d.about || aboutDraft(d);
   await db.put('settings', S.settings);
-  const setR = async (id, t, wd = 0) => { const r = S.routines.find(x => x.id === id); if (r && t) { r.notifyTime = t; r.notifyWeekday = wd; await db.put('routines', r); } };
+  const setR = async (id, t, wd = 0) => { const r = S.routines.find(x => x.id === id); if (r && t) { r.notifyTime = t; r.notifyWeekday = wd; r.notifyDays = wd ? [wd] : null; await db.put('routines', r); } };
   await setR('manha', d.wake);
   if (d.work !== 'nao') { await setR('ignicao', d.wStart); await setR('fechamento', shiftTime(d.wEnd, -15)); }
   await setR('noite', shiftTime(d.sleep, -60));
@@ -2398,7 +2424,7 @@ async function syncDnd() {
 const fmtMin = m => (m >= 60 ? `${Math.floor(m / 60)}h${pad(m % 60)}` : `${m} min`);
 async function countFocus(f) {
   if (!f || f.counted || f.mode === 'pausa') return;
-  f.counted = true; f.cycle = (f.cycle || 0) + 1; saveFocus();
+  f.counted = true; if (!f.passo) f.cycle = (f.cycle || 0) + 1; saveFocus();
   const mins = Math.max(1, Math.round(f.total / 60000));
   const k = todayKey();
   const pg = S.page.id === k ? S.page : { ...newPage(k), ...((await db.get('pages', k)) || {}) };
@@ -2434,7 +2460,7 @@ function discSvg(frac, id) {
 function focusRing(frac, center) {
   return `<div class="ringwrap"><svg aria-hidden="true" width="240" height="240" viewBox="0 0 240 240"><circle cx="120" cy="120" r="104" fill="none" stroke="#1e3532" stroke-width="14"/><circle id="fring" cx="120" cy="120" r="104" fill="none" stroke="#6fc2b8" stroke-width="14" stroke-linecap="round" stroke-dasharray="${(RING_C * frac).toFixed(1)} ${RING_C.toFixed(1)}" transform="rotate(-90 120 120)"/></svg><div class="center">${center}</div></div>`;
 }
-const discMode = () => S.settings.focusVisual === 'disco';
+const discMode = () => S.settings.focusVisual !== 'anel'; // disco (Time Timer) é o padrão desde a 2.8
 
 // ----- Rotina guiada (um passo por vez, com tempo, voz e avanço automático) -----
 // S.rplay = { rid, i, phase: 'run'|'paused'|'done', list: [{ t, m, o }], total, stepEnd, left, startedAt, skipped, doneN, rang, native }
@@ -2522,7 +2548,7 @@ async function logRoutine(r, minimal) {
   S.logs.push(log); await db.put('logs', log);
   r.run = { date: todayKey(), checks: [], minimal: false }; await db.put('routines', r);
   xpSet('r:' + log.id, minimal ? 5 : 10);
-  celebrate();
+  celebrate(); habitoAuto(r.title);
   return log;
 }
 function scrRotinaPlay() {
@@ -2733,7 +2759,8 @@ function waterSettings() {
       <p class="small mt" style="margin-bottom:0">No dia de treino, a meta sobe 0,6 L por hora de treino e chega um aviso 30 min antes para encher a garrafa. Se a agenda do celular tiver um evento com "academia" ou "treino" no nome, vale o horário de lá.</p>` : '';
   return `<div class="mt"><div class="row" style="gap:10px"><label class="grow small">Seu peso (kg)<input type="number" inputmode="decimal" min="20" max="300" value="${h(s.pesoKg || '')}" onchange="A.setWater('pesoKg', this.value)"></label><label class="grow small">Meta (mL)<input type="number" inputmode="numeric" min="500" step="50" placeholder="${base || 'automática'}" value="${h(s.aguaMetaMl || '')}" onchange="A.setWater('aguaMetaMl', this.value)"></label></div>
     <p class="small" style="margin:10px 0 4px">No dia a dia</p><div class="pills">${pill(s.aguaNivel === 'sedentario', 'Sentado quase o dia todo', "A.setWaterNivel('sedentario')")}${pill(s.aguaNivel === 'ativo', 'Em pé ou andando bastante', "A.setWaterNivel('ativo')")}</div>
-    <p class="small" style="margin:10px 0 4px">Copo</p><div class="pills">${pill(!copo, 'Automático', "A.setWater('aguaCopo', 0)")}${[200, 250, 300, 400, 500].map(v => pill(copo === v, `${v} mL`, `A.setWater('aguaCopo', ${v})`)).join('')}</div>
+    <p class="small" style="margin:10px 0 4px">Copo dos lembretes</p><div class="pills">${pill(!copo, 'Automático', "A.setWater('aguaCopo', 0)")}${[200, 250, 300, 400, 500].map(v => pill(copo === v, `${v} mL`, `A.setWater('aguaCopo', ${v})`)).join('')}</div>
+    <label class="small" style="display:block;margin-top:10px">Botões de copo (mL, separados por vírgula)<input type="text" inputmode="numeric" value="${waterCopos().join(', ')}" onchange="A.aguaCoposSalvar(this.value)"></label>
     <div class="setrow" style="margin-top:6px"><div class="lb">Vou à academia</div>${sw(!!s.treinoOn, 'Vou à academia', 'A.treinoToggle()')}</div>${treino}
     <p class="small mt" style="margin-bottom:0">Meta: ${mlPorKg()} mL por kg${s.aguaNivel === 'sedentario' ? ' (sentado quase o dia todo)' : ''}, a referência para adultos. Calor pede mais. Quem tem doença nos rins ou no coração segue o que o médico orientar.</p>
     ${waterGoal() ? `<button class="ghost mini mt" onclick="A.waterEditToggle()">Pronto</button>` : ''}</div>`;
@@ -2746,7 +2773,8 @@ function waterCard() {
   const head = g
     ? `<div class="row" style="align-items:baseline"><p class="grow" style="margin:0;font-size:24px;font-weight:800">${fmtL(t)} <span style="font-size:15px;font-weight:600;color:var(--muted)">de ${fmtL(g)}</span></p>${t >= g ? '<span class="tag">Meta batida</span>' : `<span class="small">faltam ${fmtL(g - t)}</span>`}</div><div class="wbar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Água de hoje"><i style="width:${pct}%"></i></div>`
     : `<p style="margin:0;font-size:22px;font-weight:800">${fmtL(t)} hoje</p><p class="small" style="margin:4px 0 0">Diga seu peso para o app calcular a meta e espalhar os copos pelo dia.</p>`;
-  const btns = isToday ? `<div class="row mt" style="gap:8px"><button class="grow" style="padding:11px 8px;white-space:nowrap" onclick="A.aguaAdd(${copo})">+ ${copo} mL</button><button class="ghost grow" style="padding:11px 8px;white-space:nowrap" onclick="A.aguaAdd(500)">+ 500 mL</button><button class="icon" onclick="A.aguaUndo()" aria-label="Desfazer o último">↶</button></div>` : '';
+  const ult = Number(S.settings.aguaUltimo) || copo;
+  const btns = isToday ? `<div class="copos mt">${waterCopos().map(ml => `<button class="${ml === ult ? '' : 'ghost'}" onclick="A.aguaAdd(${ml})">+ ${ml >= 1000 ? fmtL(ml) : `${ml} mL`}</button>`).join('')}<button class="ghost" onclick="A.aguaOutro()">Outro</button><button class="icon" onclick="A.aguaUndo()" aria-label="Desfazer o último">↶</button></div>` : '';
   let plan = '';
   if (pl && auto) plan = `<p class="small mt" style="margin-bottom:0"><b>Automático:</b> ${planLine(pl, tr)}${pl.tight ? ' Ficou apertado: escolha um copo maior.' : ''}</p>`;
   else if (pl) {
@@ -3280,15 +3308,15 @@ const hmToMin = x => { const [hh, mm] = String(x || '0:0').split(':').map(Number
 // Cenários atrás da Cuca: floresta é de graça; os outros custam as mesmas moedas das recompensas.
 const CENARIOS = [['floresta', 'Floresta', 0], ['praia', 'Praia', 60], ['noite', 'Noite estrelada', 80], ['jardim', 'Jardim', 100], ['espaco', 'Espaço', 150]];
 const cenariosMeus = () => ['floresta', ...(S.settings.cucaCenarios || [])];
-function cenarioSvg(id, cls = 'cenario') {
+function cenarioSvg(id, cls = 'cenario', limpo = false) { // limpo: sem árvores e flores (faixa do Hoje, com balão por cima)
   const st = (pts, c) => pts.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`).join('');
   const arv = (x, y, s, c) => `<rect x="${x - 3 * s}" y="${y - 4 * s}" width="${6 * s}" height="${14 * s}" rx="${2 * s}" fill="#8a6a4f"/><path d="M${x} ${y - 46 * s} l${22 * s} ${40 * s} h${-44 * s}z" fill="${c}" stroke="#4a3a40" stroke-width="2.5" stroke-linejoin="round"/>`;
   const flor = (x, y, c) => `<path d="M${x} ${y} v14" stroke="#5fa86a" stroke-width="3" stroke-linecap="round"/>${[0, 72, 144, 216, 288].map(a => `<circle cx="${x + 5 * Math.cos(a * Math.PI / 180)}" cy="${y + 5 * Math.sin(a * Math.PI / 180)}" r="4.5" fill="${c}"/>`).join('')}<circle cx="${x}" cy="${y}" r="3.5" fill="#f2b84b"/>`;
   const desenhos = {
-    floresta: `<rect width="340" height="190" fill="#e3f3ea"/><circle cx="282" cy="40" r="20" fill="#fbe6a2"/><path d="M0 140 q80 -40 170 -6 q90 -40 170 4 v52 h-340z" fill="#a9d6a0"/>${arv(48, 140, 1, '#6fb27a')}${arv(86, 134, 0.8, '#5fa86a')}${arv(280, 138, 1, '#6fb27a')}${arv(312, 142, 0.75, '#5fa86a')}<path d="M0 162 q170 -26 340 0 v28 h-340z" fill="#8cc48a"/>`,
+    floresta: `<rect width="340" height="190" fill="#e3f3ea"/><circle cx="282" cy="40" r="20" fill="#fbe6a2"/><path d="M0 140 q80 -40 170 -6 q90 -40 170 4 v52 h-340z" fill="#a9d6a0"/>${limpo ? '' : `${arv(48, 140, 1, '#6fb27a')}${arv(86, 134, 0.8, '#5fa86a')}${arv(280, 138, 1, '#6fb27a')}${arv(312, 142, 0.75, '#5fa86a')}`}<path d="M0 162 q170 -26 340 0 v28 h-340z" fill="#8cc48a"/>`,
     praia: `<rect width="340" height="190" fill="#d6eef9"/><circle cx="276" cy="44" r="22" fill="#f9d25a"/><rect y="108" width="340" height="40" fill="#7fc4e0"/><path d="M20 120 q12 -6 24 0 M120 128 q12 -6 24 0 M230 118 q12 -6 24 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M0 146 q170 -14 340 0 v44 h-340z" fill="#f3dfb0"/><circle cx="54" cy="170" r="5" fill="#f2b6a0"/><circle cx="300" cy="166" r="4" fill="#fff"/>`,
     noite: `<rect width="340" height="190" fill="#2d3768"/>${st([[30, 30, 1.6], [70, 60, 1.2], [120, 24, 1.8], [190, 50, 1.2], [240, 22, 1.5], [310, 70, 1.3], [160, 80, 1], [90, 100, 1.1], [270, 96, 1.4]], '#fff6d6')}<circle cx="282" cy="42" r="18" fill="#f6e7a8"/><circle cx="291" cy="36" r="16" fill="#2d3768"/><path d="M0 150 q90 -30 180 0 q80 -26 160 -4 v44 h-340z" fill="#3e4c85"/><path d="M0 168 q170 -20 340 0 v22 h-340z" fill="#323f73"/>`,
-    jardim: `<rect width="340" height="190" fill="#fcebf0"/><circle cx="60" cy="40" r="18" fill="#fff4c4"/><path d="M0 150 q170 -36 340 0 v40 h-340z" fill="#bfe3a6"/>${flor(40, 150, '#ff9fb2')}${flor(78, 160, '#8fb3ff')}${flor(262, 152, '#f2b84b')}${flor(300, 162, '#ff9fb2')}${flor(320, 146, '#c99be0')}${flor(20, 168, '#f2b84b')}`,
+    jardim: `<rect width="340" height="190" fill="#fcebf0"/><circle cx="60" cy="40" r="18" fill="#fff4c4"/><path d="M0 150 q170 -36 340 0 v40 h-340z" fill="#bfe3a6"/>${limpo ? '' : `${flor(40, 150, '#ff9fb2')}${flor(78, 160, '#8fb3ff')}`}${flor(262, 152, '#f2b84b')}${flor(300, 162, '#ff9fb2')}${flor(320, 146, '#c99be0')}`,
     espaco: `<rect width="340" height="190" fill="#1f1d3d"/>${st([[24, 20, 1.4], [60, 80, 1], [110, 30, 1.6], [150, 120, 1.1], [220, 26, 1.3], [300, 90, 1.5], [330, 30, 1], [80, 150, 1.2], [260, 150, 1]], '#fff')}<circle cx="64" cy="54" r="20" fill="#f2b84b"/><ellipse cx="64" cy="54" rx="32" ry="8" fill="none" stroke="#ffd98a" stroke-width="3"/><circle cx="292" cy="50" r="12" fill="#8fb3ff"/><path d="M0 172 q170 -30 340 0 v18 h-340z" fill="#3a3666"/><circle cx="120" cy="176" r="6" fill="#2c2952"/><circle cx="230" cy="172" r="4" fill="#2c2952"/>`,
   };
   return `<svg class="${cls}" viewBox="0 0 340 190" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${desenhos[id] || desenhos.floresta}</svg>`;
@@ -3309,6 +3337,22 @@ function cucaCard() {
     <div class="row mt" style="gap:10px"><input class="grow cucanome" type="text" value="${h(cucaNome())}" maxlength="20" aria-label="Nome do personagem" onchange="A.cucaRenomear(this.value)"><span class="pill ro">Fase ${f}: ${FASES_CUCA[f - 1]}</span></div>
     <p class="small" style="margin:6px 0 0">${prox} ${h(cucaNome())} cresce com seus pontos e nunca fica triste: quando você descansa, descansa junto.</p>
     <h3 style="margin:14px 0 8px">Cenários</h3><div class="cenas">${tiles}</div></div>`;
+}
+
+// Topo do Hoje nos visuais novos: a Cuca no cenário (aconchego, noite) ou um resumo colorido por área (cores).
+function hojeCena() {
+  const v = visualAtual();
+  if (v === 'cores') {
+    const p = S.page, tk = p.doses || {}, dz = dosesForDay(), rem = dz.filter(d => d.kind !== 'agua');
+    const tops = (p.top3 || []).filter(t => (t.t || '').trim()), evs = (S.events || []).filter(e => !e.allDay);
+    const tile = (cls, ico, rot, val, act) => `<button class="atile ${cls}" onclick="${act}">${svg(ico, 18)}<b>${val}</b><span>${rot}</span></button>`;
+    return `<div class="atiles">${tile('t-rem', 'remedios', 'Remédios', rem.length ? `${rem.filter(d => tk[d.key]).length}/${rem.length}` : '—', "A.tab('remedios')")}${tile('t-agua', 'agua', waterGoal() ? `Água · de ${fmtL(waterGoal())}` : 'Água', fmtL(waterToday()), "A.tab('agua')")}${tile('t-prio', 'tarefas', 'Prioridades', tops.length ? `${tops.filter(t => t.d).length}/${tops.length}` : '0', "A.tab('tarefas')")}${tile('t-agenda', 'agenda', 'Agenda', String(evs.length), "A.tab('agenda')")}</div>`;
+  }
+  if (v !== 'aconchego' && v !== 'noite') return '';
+  const cen = v === 'noite' ? 'noite' : (cenariosMeus().includes(S.settings.cucaCenario) ? S.settings.cucaCenario : 'floresta');
+  const dg = dayDigest(todayKey());
+  const fala = cucaNoite() ? 'Hora de desacelerar. Amanhã a gente continua.' : (dg.title || 'Um passo de cada vez.');
+  return `<div class="cenahoje" onclick="A.tab('pontos')" role="button" aria-label="${h(cucaNome())}: ${h(fala)}">${cenarioSvg(cen, 'cenario', true)}<div class="cenafig">${cucaSvg({ pose: cucaNoite() ? 'dormindo' : 'feliz', fase: cucaNivelFase(), tam: 104 })}</div><p class="cenafala">${h(fala)}</p></div>`;
 }
 
 // ----- Respiração guiada (com vibração) -----
@@ -3352,7 +3396,7 @@ function respFim() {
   clearInterval(A._riv);
   const r = S.resp; if (!r) return;
   r.fase = 'fim'; vibrar([60, 80, 60]);
-  xpSet(`resp:${todayKey()}`, 3);
+  xpSet(`resp:${todayKey()}`, 3); habitoAuto('respirar');
   render();
 }
 function scrRespirar() {
@@ -3431,18 +3475,105 @@ function scrDespejar() {
   return ['Descarregar a cabeça', '', b, { back: 'A.back()' }];
 }
 
+// ---------------- 2.8: hábito marcado sozinho, sugestão de hábito, dias da rotina ----------------
+// Concluir algo (tarefa, rotina, prioridade, item do dia, lembrete, respiração) que bate com um hábito marca o hábito do dia.
+// Cada hábito tem palavras-gatilho: as do nome e, se o nome é de um grupo conhecido, os sinônimos dele.
+const HAB_GRUPOS = [
+  { gatilho: ['academia', 'treino', 'treinar', 'malhar', 'musculacao', 'gym', 'crossfit'], termos: ['academia', 'treino', 'treinar', 'treinei', 'malhar', 'malhei', 'musculacao', 'gym', 'crossfit'] },
+  { gatilho: ['ler', 'leitura', 'livro'], termos: ['leitura', 'livro', 'capitulo'] },
+  { gatilho: ['meditar', 'meditacao', 'respirar', 'respiracao'], termos: ['meditar', 'meditacao', 'respirar', 'respiracao'] },
+  { gatilho: ['caminhada', 'caminhar'], termos: ['caminhada', 'caminhar'] },
+  { gatilho: ['correr', 'corrida'], termos: ['correr', 'corrida'] },
+  { gatilho: ['alongar', 'alongamento', 'yoga', 'pilates'], termos: ['alongar', 'alongamento', 'yoga', 'pilates'] },
+  { gatilho: ['ingles', 'duolingo'], termos: ['ingles', 'duolingo'] },
+];
+const HAB_PARADAS = new Set(['para', 'pra', 'com', 'sem', 'das', 'dos', 'uma', 'umas', 'uns', 'por', 'que', 'mais', 'todo', 'toda', 'dia', 'dias', 'vez', 'vezes', 'min', 'minutos', 'hora', 'horas']);
+const habPalavras = x => norm(x).split(/[^a-z0-9]+/).filter(w => w.length >= 3 && !HAB_PARADAS.has(w) && !/^\d+$/.test(w));
+function habTermos(hb) {
+  if (Array.isArray(hb.auto) && hb.auto.length) return hb.auto.map(norm).filter(Boolean);
+  const t = norm(hb.t), ws = habPalavras(hb.t), out = new Set();
+  let grupo = false;
+  for (const g of HAB_GRUPOS) if (g.gatilho.some(x => ws.includes(x))) { grupo = true; g.termos.forEach(x => out.add(x)); }
+  if (!grupo && t.trim()) out.add(t.trim()); // sem grupo conhecido: só o nome inteiro, para não marcar por engano
+  return [...out];
+}
+const habBate = (hb, texto) => { const t = norm(texto); return habTermos(hb).some(x => new RegExp(`(^|[^a-z0-9])${x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^a-z0-9]|$)`).test(t)); };
+async function habitoAuto(texto, dk = todayKey()) {
+  if (!texto || !S.habits.length) return;
+  const marcados = [];
+  for (const hb of S.habits) {
+    if (hb.autoOff || hb.days[dk] || !habBate(hb, texto)) continue;
+    hb.days[dk] = 1; await db.put('habits', hb); habXp(hb, dk); marcados.push(hb.t);
+  }
+  if (marcados.length) { toast(`Hábito marcado: ${marcados.join(', ')}`); render(); await syncHabits(); }
+}
+
+// Sugestão: algo feito em 4 ou mais dos últimos 7 dias, que ainda não é hábito, vira sugestão.
+async function habSugCalc(forcar = false) {
+  if (!forcar && S.habSugDia === todayKey()) return;
+  S.habSugDia = todayKey();
+  const hoje = todayKey(), dias = Array.from({ length: 7 }, (_, i) => addDaysKey(hoje, -i)), inicio = dias[6];
+  const vez = new Map(); // chave -> { t, dias:Set }
+  const conta = (titulo, dk) => {
+    const t = String(titulo || '').trim(); if (t.length < 3 || dk < inicio || dk > hoje) return;
+    const k = habPalavras(t).join(' '); if (!k) return;
+    const x = vez.get(k) || { t, dias: new Set() }; x.dias.add(dk); vez.set(k, x);
+  };
+  for (const t of S.projects) if (t.done && !t.skipped && t.doneAt) conta(t.title, todayKey(new Date(t.doneAt)));
+  for (const l of S.logs) { const r = S.routines.find(x => x.id === l.routineId); if (r) conta(r.title, todayKey(new Date(l.at))); }
+  for (const dk of dias) {
+    const p = dk === S.page.id ? S.page : await db.get('pages', dk);
+    if (!p) continue;
+    (p.top3 || []).forEach(x => { if (x.d) conta(x.t, dk); });
+    (p.items || []).forEach(x => { if (x.d) conta(x.t, dk); });
+    (p.done || []).forEach(x => conta(x, dk));
+  }
+  const nao = S.settings.habSugNao || {};
+  S.habSug = [...vez.entries()].filter(([k, x]) => x.dias.size >= 4 && !((nao[k] || 0) > Date.now()) && !S.habits.some(hb => habBate(hb, x.t) || habPalavras(hb.t).join(' ') === k))
+    .map(([k, x]) => ({ k, t: x.t, n: x.dias.size, dias: [...x.dias].sort() })).sort((a, b) => b.n - a.n).slice(0, 3);
+  if (['hoje', 'habitos'].includes(S.tab)) render();
+}
+function habSugCard(max = 1) {
+  const l = (S.habSug || []).slice(0, max);
+  if (!l.length) return '';
+  return `<div class="card habsug"><p class="eyebrow">Virar hábito?</p>${l.map((s, i) => `<div class="${i ? 'mt' : ''}"><p style="margin:2px 0 10px">Você fez <b>${h(s.t)}</b> em ${s.n} dos últimos 7 dias.</p>
+    <div class="row" style="gap:8px"><button class="mini" onclick="A.habSugCriar(${i})">Criar hábito</button><button class="mini ghost" onclick="A.habSugNao(${i})">Agora não</button></div></div>`).join('')}</div>`;
+}
+
+// Dias do lembrete da rotina: todo dia, dias úteis, fim de semana ou um dia só. Dias no padrão do Android (1 = domingo).
+const ROT_DIAS = [['0', 'Todo dia', null], ['uteis', 'Dias úteis', [2, 3, 4, 5, 6]], ['fds', 'Fim de semana', [1, 7]], ...WEEKDAYS.map((w, i) => [String(i + 1), w, [i + 1]])];
+function rotDias(r) { if (Array.isArray(r.notifyDays) && r.notifyDays.length && r.notifyDays.length < 7) return r.notifyDays; return r.notifyWeekday ? [r.notifyWeekday] : null; }
+function rotDiasValor(r) {
+  const d = rotDias(r); if (!d) return '0';
+  const k = ROT_DIAS.find(([, , ds]) => ds && ds.length === d.length && ds.every(x => d.includes(x)));
+  return k ? k[0] : '0';
+}
+function rotDiasRotulo(r) {
+  const d = rotDias(r); if (!d) return '';
+  const v = rotDiasValor(r);
+  return v === 'uteis' ? 'dias úteis' : v === 'fds' ? 'fim de semana' : d.map(x => WEEKDAYS[x - 1].slice(0, 3).toLowerCase()).join(', ');
+}
+
+// ----- Água: tamanhos de copo -----
+function waterCopos() {
+  const lista = (Array.isArray(S.settings.aguaCopos) && S.settings.aguaCopos.length ? S.settings.aguaCopos : [200, 300, 500, 750]).map(Number).filter(x => x > 0 && x <= 3000);
+  return [...new Set([waterCopo(), ...lista])].sort((a, b) => a - b).slice(0, 6); // o copo dos lembretes sempre aparece
+}
+
 const SCREENS = {
   hoje: scrHoje, remedios: scrRemedios, rotinas: scrRotinas, assistente: scrAssistente, guia: scrGuia, ajustes: scrAjustes, foco: scrFoco,
   compras: scrCompras, semana: scrSemana, tarefas: scrTarefas, ideias: scrIdeias, habitos: scrHabitos, lembretes: scrLembretes, agenda: scrAgenda,
-  rotina: scrRotinaPlay, pontos: scrPontos, busca: scrBusca, calendario: scrCalendario, importa: scrImporta, respirar: scrRespirar, despejar: scrDespejar,
+  rotina: scrRotinaPlay, pontos: scrPontos, busca: scrBusca, calendario: scrCalendario, importa: scrImporta, agua: scrAgua, respirar: scrRespirar, despejar: scrDespejar,
 };
 let lastBars = null;
 function applyTheme() {
   const t = (S.settings && S.settings.theme) || 'auto';
   const root = document.documentElement;
   if (t === 'auto') delete root.dataset.theme; else root.dataset.theme = t;
+  const v = visualAtual(); // visual: classico, aconchego (padrão desde a 2.8), cores, noite
+  if (v === 'classico') delete root.dataset.visual; else root.dataset.visual = v;
   const sysDark = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-  const dark = S.tab === 'foco' || S.tab === 'rotina' || t === 'escuro' || (t === 'auto' && sysDark);
+  const dark = S.tab === 'foco' || S.tab === 'rotina' || v === 'noite' || t === 'escuro' || (t === 'auto' && sysDark && v !== 'aconchego' && v !== 'cores');
   if (dark !== lastBars) { lastBars = dark; N.setBars(dark); }
 }
 // Fonte grande no celular: se o texto não cabe nos quadradinhos, eles viram linhas.
@@ -3497,7 +3628,7 @@ const A = {
     S.despejo = null; A.tab('despejar');
   },
   toggleMedEdit() { S.medEdit = !S.medEdit; render(); },
-  medAdd() { S.medEdit = true; if (S.tab !== 'remedios') S.tab = 'remedios'; render(); const el = document.getElementById('medInput'); if (el) { el.scrollIntoView({ block: 'center' }); el.focus(); } },
+  medAdd(tipo) { S.medEdit = true; const alvo = tipo === 'agua' ? 'agua' : 'remedios'; if (S.tab !== alvo) S.tab = alvo; render(); const el = document.getElementById('medInput'); if (el) { el.scrollIntoView({ block: 'center' }); el.focus(); } },
   async snoozeNow(key) {
     const d = dosesForDay().find(x => x.key === key); if (!d) return;
     if (!N.isNative()) return toast('O lembrete de novo funciona no app Android');
@@ -3507,6 +3638,7 @@ const A = {
   },
   // Aparência e foco
   setTheme(k) { S.settings.theme = k; persist('settings', S.settings, true); render(); },
+  setVisual(k) { S.settings.visual = k; persist('settings', S.settings, true); render(); },
   setFocusOpt(k) {
     const s = S.settings;
     if (k === 'focusSound') s.focusSound = s.focusSound === false; else s[k] = !s[k];
@@ -3536,6 +3668,10 @@ const A = {
     const pick = S.focusPick;
     A.focusStart(S.focusMin || 25, draft ? null : (pick ?? null), draft);
   },
+  // Primeiro passo de 5 min: o disco mostra o tempo e no fim você decide. Sem "terminou?", sem cobrança.
+  passo5(topIdx = null, label = '', extra = {}) { return A.focusStart(5, topIdx, label, { ...extra, passo: true }); },
+  passo5Go() { const draft = (S.focusDraft || '').trim(); return A.passo5(draft ? null : (S.focusPick ?? null), draft); },
+  passoSeguir() { const f = S.focus || {}; return A.focusStart(S.focusMin || 25, f.top ?? null, f.top != null || f.taskId ? '' : (f.label || ''), { taskId: f.taskId, buddy: !!f.buddy }); },
   async focusStart(min, topIdx = null, label = '', extra = {}) {
     primeAudio();
     const t = topIdx !== null && topIdx !== undefined && S.page.id === todayKey() ? S.page.top3[topIdx] : null;
@@ -3545,9 +3681,9 @@ const A = {
       mode: 'foco', phase: 'run', total: min * 60000, end: Date.now() + min * 60000,
       label: label || (task ? task.title : t ? t.t : ''), step: st ? st.t : (t ? t.s : ''), top: t ? topIdx : null,
       taskId: task ? task.id : null, stepIdx: st ? task.steps.indexOf(st) : null, prep: S.focusPrepDraft || [], native: false,
-      cycle: extra.cycle || 0, buddy: !!extra.buddy,
+      cycle: extra.cycle || 0, buddy: !!extra.buddy, passo: !!extra.passo,
     };
-    S.focusMin = min; S.focusDraft = ''; S.focusPick = null; S.focusPrepDraft = [];
+    if (!extra.passo) S.focusMin = min; S.focusDraft = ''; S.focusPick = null; S.focusPrepDraft = [];
     saveFocus();
     if (S.tab !== 'foco') { if (!['assistente', 'ajustes'].includes(S.tab)) S.prevTab = S.tab; S.tab = 'foco'; }
     S.drawer = false; render(); window.scrollTo(0, 0); focusTick();
@@ -3610,7 +3746,7 @@ const A = {
   togglePer(k) { const el = document.querySelector(`.dper [onclick="A.togglePer('${k}')"]`); const open = el ? el.getAttribute('aria-expanded') === 'true' : true; S.perOpen[k] = !open; render(); },
   toggleMore(k) { S.moreOpen = S.moreOpen === k ? null : k; render(); },
   async doneCurrent() { const cur = currentAction(); if (!cur) return; await completeCurrent(cur); render(); },
-  async toggleDayItem(id) { const x = (S.page.items || []).find(y => y.id === id); if (!x) return; x.d = !x.d; await savePage(); render(); },
+  async toggleDayItem(id) { const x = (S.page.items || []).find(y => y.id === id); if (!x) return; x.d = !x.d; await savePage(); render(); if (x.d) habitoAuto(x.t, S.page.id); },
   editBlockNote(k) { const v = prompt(`Anotação da ${perName(k).toLowerCase()}:`, S.page.blocks[k] || ''); if (v === null) return; S.page.blocks[k] = v; savePage(); render(); },
   daySheetOpen(mode, arg) {
     const p = S.page;
@@ -3686,12 +3822,13 @@ const A = {
   askWeek() { A.openAssistant(); setTimeout(() => A.send(QUICK[6]), 50); },
   toggleTop(i) {
     S.page.top3[i].d = !S.page.top3[i].d; savePage(); render();
+    if (S.page.top3[i].d) habitoAuto(S.page.top3[i].t, S.page.id);
     const tops = S.page.top3.filter(t => (t.t || '').trim());
     if (S.page.top3[i].d && tops.length && tops.every(t => t.d)) { celebrate(); toast('As prioridades do dia estão feitas!'); }
   },
   toggleBody(i) { const c = S.settings.bodyChecks[i]; S.page.body[c] = !S.page.body[c]; savePage(); render(); },
   toggleBadCheck(i) { S.page.badChecks[i] = !S.page.badChecks[i]; savePage(); render(); },
-  addDone() { const el = document.getElementById('doneInput'); const v = el.value.trim(); if (!v) return; S.page.done.push(v); savePage(); render(); document.getElementById('doneInput')?.focus(); },
+  addDone() { const el = document.getElementById('doneInput'); const v = el.value.trim(); if (!v) return; S.page.done.push(v); savePage(); render(); document.getElementById('doneInput')?.focus(); habitoAuto(v, S.page.id); },
   removeDone(i) { S.page.done.splice(i, 1); savePage(); render(); },
   async loadPast() {
     const pages = await db.all('pages'), today = todayKey(), byId = {};
@@ -3727,9 +3864,20 @@ const A = {
     const w = sleepWindow(); toast(`Horário de dormir: das ${w.from} às ${w.to}`);
   },
   async setQuietOn() { S.settings.quietOn = S.settings.quietOn === false; await db.put('settings', S.settings); applyQuiet(); render(); await syncNotifications(); },
+  async aguaOutro() {
+    const v = prompt('Quantos mL?', String(S.settings.aguaUltimo || waterCopo())); const ml = Math.round(Number(String(v || '').replace(',', '.')));
+    if (!(ml > 0 && ml <= 3000)) return;
+    const l = waterCopos(); if (!l.includes(ml)) { S.settings.aguaCopos = [...l, ml].sort((a, b) => a - b).slice(-6); }
+    await A.aguaAdd(ml);
+  },
+  async aguaCoposSalvar(v) {
+    const l = String(v || '').split(/[^0-9]+/).map(Number).filter(x => x > 0 && x <= 3000);
+    S.settings.aguaCopos = l.length ? [...new Set(l)].sort((a, b) => a - b).slice(0, 6) : null; persist('settings', S.settings, true); render();
+  },
   async aguaAdd(ml) {
     if (S.page.id !== todayKey()) await loadPage(todayKey());
     (S.page.aguaExtra = S.page.aguaExtra || []).push(Number(ml) || waterCopo());
+    if (Number(ml) > 0) { S.settings.aguaUltimo = Number(ml); persist('settings', S.settings, true); }
     await savePage(); checkWaterGoal(S.page); render(); updatePinned();
   },
   async aguaUndo() {
@@ -3950,10 +4098,11 @@ const A = {
   async saveNotify() {
     const r = A._r(); const v = document.getElementById('notifyTime').value;
     if (!v) return;
-    r.notifyTime = v; r.notifyWeekday = Number(document.getElementById('notifyDay').value) || 0; await db.put('routines', r);
+    const sel = ROT_DIAS.find(([k]) => k === document.getElementById('notifyDay').value) || ROT_DIAS[0];
+    r.notifyTime = v; r.notifyDays = sel[2]; r.notifyWeekday = sel[2] && sel[2].length === 1 ? sel[2][0] : 0; await db.put('routines', r);
     if (N.isNative()) {
       const ok = await N.notificationsAllowed(true); S.notif = ok;
-      if (ok) { await N.syncRoutineReminders(S.routines); toast(r.notifyWeekday ? `Lembrete toda ${WEEKDAYS[r.notifyWeekday - 1].toLowerCase()} às ${v}` : `Lembrete diário às ${v}`); } else toast('Permita as notificações para receber o lembrete');
+      if (ok) { await N.syncRoutineReminders(S.routines); toast(rotDias(r) ? `Lembrete ${rotDiasRotulo(r)} às ${v}` : `Lembrete diário às ${v}`); } else toast('Permita as notificações para receber o lembrete');
     } else toast('Salvo. O aviso funciona no app Android.');
     render();
   },
@@ -4261,6 +4410,23 @@ const A = {
     if (ym > todayKey().slice(0, 7)) return;
     S.habMonth = { id, ym }; render();
   },
+  async habAutoToggle(id) { const hb = objFor('habits', id); hb.autoOff = !hb.autoOff; await db.put('habits', hb); render(); },
+  async habAutoTermos(id, v) {
+    const hb = objFor('habits', id), l = String(v || '').split(',').map(x => norm(x).trim()).filter(x => x.length >= 2);
+    hb.auto = l.length ? [...new Set(l)] : null; await db.put('habits', hb); render();
+  },
+  async habSugCriar(i) {
+    const sg = (S.habSug || [])[i]; if (!sg) return;
+    const nome = sg.t.charAt(0).toUpperCase() + sg.t.slice(1);
+    const hb = habNorm({ id: uid(), t: nome, goal: sg.n >= 6 ? 7 : sg.n, days: Object.fromEntries(sg.dias.map(k => [k, 1])), times: [], order: S.habits.length, createdAt: Date.now() });
+    S.habits.push(hb); await db.put('habits', hb);
+    S.habSug.splice(i, 1); render(); toast(`Hábito criado: ${nome}`); await syncHabits();
+  },
+  habSugNao(i) {
+    const sg = (S.habSug || [])[i]; if (!sg) return;
+    S.settings.habSugNao = { ...(S.settings.habSugNao || {}), [sg.k]: Date.now() + 30 * DAY }; persist('settings', S.settings, true);
+    S.habSug.splice(i, 1); render();
+  },
   async habGoal(id, g) { const hb = objFor('habits', id); hb.goal = g; await db.put('habits', hb); render(); await syncHabits(); },
   async habTimeAdd(id) {
     const el = document.getElementById('ht-' + id), v = el && el.value;
@@ -4280,7 +4446,7 @@ const A = {
     if (at && N.isNative()) { const ok = await N.notificationsAllowed(true); S.notif = ok; if (ok) await N.scheduleOnce(r.id, 'Lembrete', title, new Date(at)); }
     toast('Lembrete adicionado'); render();
   },
-  async toggleReminder(id) { const r = objFor('reminders', id); r.done = !r.done; await db.put('reminders', r); if (r.done) await N.cancelOnce(id); render(); },
+  async toggleReminder(id) { const r = objFor('reminders', id); r.done = !r.done; await db.put('reminders', r); if (r.done) habitoAuto(r.title); if (r.done) await N.cancelOnce(id); render(); },
   async removeReminder(id) { S.reminders = S.reminders.filter(x => x.id !== id); await db.del('reminders', id); await N.cancelOnce(id); render(); },
 
   // Backup no Google Drive
@@ -4393,7 +4559,7 @@ const A = {
   async toggleDose(key) { const has = !!(S.page.doses && S.page.doses[key]); await markDose(key, S.page.id, !has); render(); },
   async addMed() {
     const v = document.getElementById('medInput').value.trim(); if (!v) return;
-    const m = { id: uid(), name: v, kind: /^\s*[áa]gua/i.test(v) ? 'agua' : 'remedio', times: [], carry: true, order: S.meds.length };
+    const m = { id: uid(), name: v, kind: /^\s*[áa]gua/i.test(v) || S.tab === 'agua' ? 'agua' : 'remedio', times: [], carry: true, order: S.meds.length };
     const pl = m.kind === 'agua' && !waterAuto() && waterPlan();
     if (pl) { m.auto = true; m.times = pl.times; }
     S.meds.push(m); S.medEdit = true; await db.put('meds', m); render();
@@ -4596,7 +4762,7 @@ const A = {
   },
 };
 window.A = A;
-window.__tdah = { setVer: v => { S.currentVer = v; S.update = cachedUpdate(); }, checkUpdate: maybeCheckUpdate, S, xpTotal, xpLevel, xpStreak, xpCoins, stepMins, discPath, calItems, ageBonus, perfectDay, waterGoal, waterToday, sleepWindow, waterPlan, trainingFor, habStreak, habWeekCount, habNorm, syncHabits, habitPlan, pageHasContent, pastSummary, dayDigest, addCompras, comprasTexto, widgetState, runWidgetAction, dosePlan, doseNotifList: N.doseNotifList, setLoud: N.setLoud, carryPlan, dosesForDay, pinnedPlan, updatePinned, pinIO, sqiIO, sqiBalde, sqiMontar, sqiExpira, sqiLoad, sqiPayload, xpStreak, habStreak, despejoLocal, cucaFase, CENARIOS, somAtual, handleIncomingData, handleIncomingUri, taskPayload, taskShareText, shareLink }; // para testes
+window.__tdah = { setVer: v => { S.currentVer = v; S.update = cachedUpdate(); }, checkUpdate: maybeCheckUpdate, S, xpTotal, xpLevel, xpStreak, xpCoins, stepMins, discPath, calItems, ageBonus, perfectDay, waterGoal, waterToday, sleepWindow, waterPlan, trainingFor, habStreak, habWeekCount, habNorm, syncHabits, habitPlan, pageHasContent, pastSummary, dayDigest, addCompras, comprasTexto, widgetState, runWidgetAction, dosePlan, doseNotifList: N.doseNotifList, setLoud: N.setLoud, carryPlan, dosesForDay, pinnedPlan, updatePinned, pinIO, sqiIO, sqiBalde, sqiMontar, sqiExpira, sqiLoad, sqiPayload, xpStreak, habStreak, despejoLocal, cucaFase, CENARIOS, somAtual, habTermos, habBate, habitoAuto, habSugCalc, rotDias, waterCopos, handleIncomingData, handleIncomingUri, taskPayload, taskShareText, shareLink }; // para testes
 
 // ---------------- Início ----------------
 async function start() {

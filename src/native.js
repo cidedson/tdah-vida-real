@@ -88,20 +88,21 @@ export async function syncRoutineReminders(routines) {
   const pending = await LocalNotifications.getPending();
   const ours = (pending.notifications || []).filter(n => n.extra && n.extra.kind === 'routine');
   if (ours.length) await LocalNotifications.cancel({ notifications: ours.map(n => ({ id: n.id })) });
-  const list = routines
-    .filter(r => r.notifyTime && /^\d{2}:\d{2}$/.test(r.notifyTime))
-    .map(r => {
-      const [hour, minute] = r.notifyTime.split(':').map(Number);
-      return {
-        id: hashId('routine:' + r.id),
-        title: r.title,
-        body: r.trigger ? `Hora de começar. ${r.trigger}` : 'Hora de começar.',
-        schedule: { on: r.notifyWeekday ? { weekday: r.notifyWeekday, hour, minute } : { hour, minute }, allowWhileIdle: true },
-        channelId: inQuiet(hour, minute) && r.id !== 'noite' ? 'noite' : remChannel(), extra: { kind: 'routine', routineId: r.id },
-      };
+  // Um aviso por dia escolhido: todo dia (0), dias úteis, fim de semana ou dias soltos (1 = domingo).
+  const list = [];
+  for (const r of routines.filter(r => r.notifyTime && /^\d{2}:\d{2}$/.test(r.notifyTime))) {
+    const [hour, minute] = r.notifyTime.split(':').map(Number);
+    const dias = Array.isArray(r.notifyDays) && r.notifyDays.length && r.notifyDays.length < 7 ? r.notifyDays : (r.notifyWeekday ? [r.notifyWeekday] : [0]);
+    for (const wd of dias) list.push({
+      id: hashId(wd ? `routine:${r.id}:${wd}` : 'routine:' + r.id),
+      title: r.title,
+      body: r.trigger ? `Hora de começar. ${r.trigger}` : 'Hora de começar.',
+      schedule: { on: wd ? { weekday: wd, hour, minute } : { hour, minute }, allowWhileIdle: true },
+      channelId: inQuiet(hour, minute) && r.id !== 'noite' ? 'noite' : remChannel(), extra: { kind: 'routine', routineId: r.id },
     });
+  }
   if (list.length) await LocalNotifications.schedule({ notifications: list });
-  await toqueCancel(routines.map(r => hashId('routine:' + r.id)));
+  await toqueCancel(routines.flatMap(r => [hashId('routine:' + r.id), ...[1, 2, 3, 4, 5, 6, 7].map(wd => hashId(`routine:${r.id}:${wd}`))]));
   if (LOUD.rem) {
     for (const n of list) {
       const on = n.schedule.on;
